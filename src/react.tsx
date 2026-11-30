@@ -1,6 +1,5 @@
 "use client";
 
-
 import { useEffect, useRef } from "react";
 import type { CSSProperties, JSX } from "react";
 import { mount } from "./index.js";
