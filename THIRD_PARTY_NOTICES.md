@@ -5,8 +5,7 @@
 The physics constants and the integration order of `nebula-particles` come from
 [Proton](https://github.com/drawcall/Proton) 4.2.1 (the fixed step, the 1:100 measure, the attraction and
 repulsion falloff, the random drift, the cross-zone wrapping, the damping and the Euler integrator). The
-source of the package is a new implementation in TypeScript; no Proton code is distributed. Proton's license
-follows.
+license follows.
 
 MIT License
 
@@ -35,4 +34,4 @@ Source: https://github.com/drawcall/Proton
 ## particles-bg
 
 Behavior modeled on the "thick" effect of particles-bg by lindelof (https://github.com/lindelof/particles-bg),
-MIT per its package.json; no copyright line is published. No particles-bg code is distributed.
+MIT per its package.json; no copyright line is published.

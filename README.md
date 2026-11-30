@@ -87,8 +87,7 @@ All optional. Speeds and forces use the units of the original effect.
 
 Particles that leave one edge re-enter on the opposite one.
 
-One frame is one fixed physics step per animation frame, as in the original, so the effect runs faster on
-displays above 60 Hz.
+One frame is one fixed physics step per animation frame, so the effect runs faster on displays above 60 Hz.
 
 ## Accessibility
 
