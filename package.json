@@ -1,0 +1,70 @@
+{
+  "name": "nebula-particles",
+  "version": "0.1.0",
+  "description": "Glowing, drifting canvas particles (framework-free core + React component)",
+  "type": "module",
+  "sideEffects": false,
+  "license": "MIT",
+  "files": [
+    "dist",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EriWinckler/nebula-particles.git"
+  },
+  "homepage": "https://eriwinckler.github.io/nebula-particles/",
+  "bugs": {
+    "url": "https://github.com/EriWinckler/nebula-particles/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "particles",
+    "canvas",
+    "animation",
+    "background",
+    "react",
+    "typescript"
+  ],
+  "author": "Eridan Winckler",
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint:pkg": "publint --strict && attw --pack . --profile esm-only",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run lint:pkg"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "jsdom": "^31.0.1",
+    "publint": "^0.3.25",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsdown": "^0.23.7",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
