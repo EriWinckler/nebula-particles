@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>nebula-particles demo</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0b1230;
+        color: #cfd6f5;
+        font: 16px/1.4 system-ui, sans-serif;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        /* The effect paints a black veil for its trails: screen blending keeps the navy visible. */
+        mix-blend-mode: screen;
+      }
+      p {
+        position: relative;
+        margin: 0;
+        padding: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="nebula" aria-hidden="true"></canvas>
+    <p>nebula-particles</p>
+    <script type="module">
+      import { mount } from "../dist/index.js";
+
+      mount(document.getElementById("nebula"));
+    </script>
+  </body>
+</html>
