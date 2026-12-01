@@ -32,7 +32,14 @@ export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): Ne
   ) {
     return INERT;
   }
-  const ctx = canvas.getContext("2d");
+  // A decorative effect must never break its page: a browser or extension that refuses a 2D
+  // context (returns null or throws) just gets no animation.
+  let ctx: CanvasRenderingContext2D | null;
+  try {
+    ctx = canvas.getContext("2d");
+  } catch {
+    return INERT;
+  }
   if (!ctx) return INERT;
 
   let state: NebulaState | null = null;

@@ -186,4 +186,15 @@ describe("mount", () => {
     expect(fakeCtx.fillRect).toHaveBeenCalledTimes(1);
     handle.destroy();
   });
+
+  it("does nothing, without throwing, when the browser refuses a 2D context", () => {
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => {
+      throw new Error("canvas blocked");
+    }) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    const canvas = document.createElement("canvas");
+    const handle = mount(canvas);
+    expect(() => handle.pause()).not.toThrow();
+    expect(() => handle.destroy()).not.toThrow();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
