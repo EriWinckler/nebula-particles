@@ -423,6 +423,36 @@ describe("mount robustness (M9 review)", () => {
     }
   });
 
+  it("stops for good once frames throw twice in a row, so a persistent error cannot flood the host", () => {
+    box = { width: 100, height: 100 };
+    const recording = installRecorder();
+    try {
+      let calls = 0;
+      const errors: unknown[] = [];
+      const handle = mount(document.createElement("canvas"), {
+        effect: custom,
+        random: mulberry32(1),
+        config: {
+          onUpdate(): void {
+            if (++calls >= 3) throw new Error("persistent");
+          },
+        },
+      });
+      for (let k = 0; k < 10; k++) {
+        const error = tick();
+        if (error) errors.push(error);
+      }
+      expect(errors).toHaveLength(2);
+      expect(calls).toBe(4);
+      expect(vi.getTimerCount()).toBe(0);
+      handle.resume();
+      expect(vi.getTimerCount()).toBe(0);
+      handle.destroy();
+    } finally {
+      recording.restore();
+    }
+  });
+
   it("still stops for good when the effect's create() throws (no retry every frame)", () => {
     box = { width: 100, height: 100 };
     let creates = 0;

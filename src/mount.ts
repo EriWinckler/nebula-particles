@@ -65,6 +65,9 @@ export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): Ne
   let frameId = 0;
   let destroyed = false;
   let inFrame = false;
+  /** The previous frame threw. A second throw in a row stops the loop for good. */
+  let failed = false;
+  let broken = false;
   let paused = false;
   let documentVisible = typeof document === "undefined" || !document.hidden;
   let onScreen = true;
@@ -105,13 +108,19 @@ export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): Ne
       return;
     }
     // The next frame is requested even when this one throws (a custom callback is user code), as the
-    // original's RAFManager.tick requests it before running its callbacks. A destroy() called from inside
-    // the frame takes the run down only once the frame has unwound, so no loop iterates a torn-down system.
+    // original's RAFManager.tick requests it before running its callbacks; but an error that repeats on the
+    // next frame is persistent, and the loop stops rather than rethrow it on every frame into the host's
+    // error reporting. A destroy() called from inside the frame takes the run down only once the frame has
+    // unwound, so no loop iterates a torn-down system.
     inFrame = true;
+    let threw = true;
     try {
       run!.frame();
+      threw = false;
     } finally {
       inFrame = false;
+      if (threw && failed) broken = true;
+      failed = threw;
       if (destroyed) destroyRun();
       else schedule();
     }
@@ -123,7 +132,7 @@ export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): Ne
   }
 
   function schedule(): void {
-    const shouldRun = !destroyed && !paused && documentVisible && onScreen;
+    const shouldRun = !destroyed && !broken && !paused && documentVisible && onScreen;
     if (shouldRun && frameId === 0) frameId = requestAnimationFrame(frame);
     else if (!shouldRun && frameId !== 0) {
       cancelAnimationFrame(frameId);
