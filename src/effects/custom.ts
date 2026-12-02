@@ -87,7 +87,7 @@ export interface CustomConfig {
   body?: string | HTMLImageElement;
   /** `"all"`/`"screen"` (anywhere), a rectangle, or the center (default). */
   position?: "all" | "screen" | "center" | { x: number; y: number; width: number; height: number };
-  /** Speed, in 1/100 px per second. Default `[2, 3]`. */
+  /** Speed, in units of 100 px per second. Default `[2, 3]`. */
   v?: CustomRange;
   /** Direction in degrees, 0 up, clockwise. Default `[-15, 15]`. */
   tha?: CustomRange;
@@ -105,9 +105,9 @@ export interface CustomConfig {
   g?: number;
   /** A constant force: one number for both axes, or `[fx, fy]`. */
   f?: number | readonly [number, number?];
-  /** `true`/`"rotate"`: face the direction of motion; a number or `[a, b]`: degrees added per step. Images only. */
+  /** `true`/`"rotate"`: face the direction of motion; a number: degrees added per step; `[a, b]`: the amount per step goes from `a` at birth to `b` at death. Images only. */
   rotate?: true | "rotate" | number | readonly [number | readonly number[], number?];
-  /** `"follow"`: emit one burst per mouse move, at the mouse. */
+  /** `"follow"`: a burst at the mouse after it moves, at most one per frame. */
   emitter?: "follow";
   /** Replaces the per-frame clear. `width`/`height` are the canvas size at creation. */
   onUpdate?: (context: CanvasRenderingContext2D, width: number, height: number) => void;

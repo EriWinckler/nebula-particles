@@ -7,7 +7,8 @@ all 11 of its effects (`color`, `ball`, `lines`, `thick`, `circle`, `cobweb`, `p
 `fountain`, `custom`), ported so that they draw the same frames as particles-bg 2.5.5 (`thick` keeps its 0.1.x
 engine, see [Thick](#thick)). It has a framework-free core (`mount(canvas, { effect })`), a React component
 (`<NebulaParticles />`) and a drop-in `<ParticlesBg />`. It is written in TypeScript and ships as ES modules with no
-runtime dependencies. Each effect is its own export, so a page bundles only the effects it imports. [Live demo](https://eriwinckler.github.io/nebula-particles/).
+runtime dependencies. Each effect is its own export, so a page bundles only the effects it imports (plus `thick`,
+`mount`'s default). [Live demo](https://eriwinckler.github.io/nebula-particles/).
 
 Coming from particles-bg? Change the import and keep your JSX:
 
@@ -31,7 +32,8 @@ React is an optional peer dependency (`>=18`), needed only for `nebula-particles
 ```js
 import { mount, cobweb } from "nebula-particles";
 
-const handle = mount(document.querySelector("canvas"), { effect: cobweb, num: 80, color: "#4a90d9" });
+const canvas = document.querySelector("canvas");
+const handle = mount(canvas, { effect: cobweb, num: 80, color: "#4a90d9" });
 
 handle.pause();
 handle.resume();
@@ -60,6 +62,8 @@ which makes their trails: `thick` and `lines` (black unless you set `color`) and
 ### React
 
 ```tsx
+"use client";
+
 import { NebulaParticles } from "nebula-particles/react";
 import { fountain } from "nebula-particles";
 
@@ -71,6 +75,10 @@ export function Hero() {
 `<NebulaParticles>` renders one `<canvas aria-hidden="true">` and accepts every `mount` option plus `className` and
 `style`. Options are read once, when the component mounts. To apply new ones, remount it, for example by changing its
 `key`.
+
+Both components are client components (`"use client"`). From a React Server Component (the Next.js App Router), pass
+`effect`, `random` and `config` callbacks from a file marked `"use client"`, as in the example: functions cannot
+cross from server to client. `<ParticlesBg type="...">` with plain props works anywhere.
 
 ### Migrating from particles-bg
 
@@ -86,9 +94,15 @@ import { ParticlesBg } from "nebula-particles/react";
 - `type` is case-insensitive. A missing or unknown type gives `"color"`, as in particles-bg. `"random"` picks an effect
   with particles-bg's weights.
 - `bg={true}` makes the canvas an absolute, full-size layer behind the content (`z-index: -1`). An object is merged
-  into the canvas style. The canvas always has `width/height: 100%` and the class `particles-bg-canvas-self`.
+  into the canvas style. The canvas has `width/height: 100%` (a `bg` object can override them) and the class
+  `particles-bg-canvas-self`.
 - `type="thick"` defaults to 150 particles, as in particles-bg. `type="custom"` reads only `config` and `bg`.
 - One extra prop: `random`, a random source in [0, 1) that the effect and the `"random"` pick use.
+- The package is ES modules only, like 0.1.x (particles-bg also shipped CommonJS). TypeScript needs `moduleResolution`
+  `bundler`, `node16` or `nodenext`; Jest needs ESM mode or `nebula-particles` in `transformIgnorePatterns`.
+- In TypeScript, a `config` kept in a variable needs its type, `const config: CustomConfig = { ... }` (or
+  `satisfies CustomConfig`): otherwise `[4, 7]` is inferred as `number[]` and `"dead"` as `string`, which the
+  stricter `CustomConfig` rejects. Inline `config={{ ... }}` needs nothing.
 
 What behaves differently from particles-bg is listed under [Differences from particles-bg](#differences-from-particles-bg).
 It comes down to the runtime (pausing, resizing, cleanup), and to props other than `type` being read once.
@@ -161,6 +175,7 @@ displays above 60 Hz.
 ```js
 import { mount, custom } from "nebula-particles";
 
+const canvas = document.querySelector("canvas");
 mount(canvas, {
   effect: custom,
   config: {
@@ -201,7 +216,7 @@ default", so `0` cannot be configured.
 | `g` | none | Gravity. Negative pulls up. |
 | `f` | none | A constant force: `[fx, fy]`. A single number applies to both axes. |
 | `body` | none | An image URL or `HTMLImageElement` drawn instead of a circle. It replaces `color`. |
-| `rotate` | none | Image bodies only. `true` or `"rotate"` faces the direction of motion. A number or `[a, b]` adds that many degrees per step. |
+| `rotate` | none | Image bodies only. `true` or `"rotate"` faces the direction of motion. A number adds that many degrees per step; `[a, b]`: the amount per step goes from `a` at birth to `b` at death. |
 | `emitter` | none | `"follow"`: a burst at the mouse after it moves (at most one per frame; the emitter follows the mouse with easing). No mouse move, no particles. |
 | `onUpdate(ctx, width, height)` | clears the canvas | Called first in every frame, instead of the clear. `width`/`height` are the canvas size when the effect started. |
 | `onParticleCreated(ctx, particle)` | loads `body` images | Called once per new particle, before its first step. It replaces the image loading. |
@@ -232,6 +247,12 @@ oddities, and issues the same canvas calls in these cases too:
 - **custom config rules**, as listed above: falsy values fall back to the defaults, `color: [a, b]` is a start and an
   end, `rps` is a delay, and a single number for `f` is a diagonal force.
 - **Fixed step**: one 0.0167 s step per animation frame, whatever the display's refresh rate.
+- **No limit on `num`.** Every particle is simulated and drawn each frame, so very large values (tens of thousands)
+  stall the page or run out of memory, as in particles-bg. `polygon` is the steep one: `num` also sets the size of
+  every break-up burst, so the shape count compounds; above about 50 it can miss frames.
+- **Invalid colors that crash particles-bg crash here too.** `circle`, `cobweb` and `tadpole` need `color` to be a
+  non-empty string or list of strings; `[]` or a number throws on every frame, as in particles-bg (see the error rule
+  under [Differences](#differences-from-particles-bg)).
 
 ## Differences from particles-bg
 
@@ -246,6 +267,9 @@ Runtime improvements, which change when frames run but not what a frame draws:
   `mousemove`) and every observer. particles-bg's `tadpole` never stopped its loop. `polygon` frees the emitters
   it is done with, where particles-bg kept them all.
 - **A context failure is harmless**: if the browser refuses a 2D context, nothing runs and nothing throws.
+- **Errors are bounded.** An error thrown in one frame (say, from a `custom` callback) is rethrown and the loop goes
+  on, as particles-bg's did; an error in two frames in a row stops the loop for good, so a persistent error reaches
+  the page's error reporting twice instead of on every frame. (0.1.x stopped at the first error.)
 - **Reproducible runs**: every random draw goes through `random`. Given the same sequence of numbers that
   particles-bg's `Math.random` returned, every effect except `thick` (see below) makes the same canvas calls, frame
   for frame. The test suite checks this against particles-bg 2.5.5 itself.

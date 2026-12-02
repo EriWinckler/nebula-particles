@@ -25,6 +25,10 @@ unchanged: `mount(canvas)` and `<NebulaParticles />` without new options draw ex
 - New types: `Effect`, `EffectEnv`, `EffectName`, `EffectRun`, `CustomConfig`, `CustomParticle`, `CustomRange`,
   `CustomPair`, `CustomColor` and `ParticlesBgProps`.
 - The demo page has an effect picker, and the selection is kept in the URL hash (`#ball`).
+- Changed: an error thrown inside a frame no longer stops the loop at once. One failing frame is rethrown and the
+  loop goes on (as in particles-bg); a second failing frame in a row stops it for good. 0.1.x stopped at the first.
+- `MountOptions` gains the keys `effect`, `num`, `color` and `config`. A TypeScript interface that extends
+  `MountOptions` and declares one of these names with another type must rename it.
 
 ## 0.1.1
 
