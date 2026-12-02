@@ -24,7 +24,8 @@ npm install nebula-particles
 ```
 
 React is an optional peer dependency (`>=16.14.0`: React 16.14, 17, 18 and 19), needed only for
-`nebula-particles/react`.
+`nebula-particles/react`. The package is ES modules only and needs a bundler that reads package `exports`, such as
+webpack 5; webpack 4 cannot load it (see [Migrating from particles-bg](#migrating-from-particles-bg)).
 
 ## Usage
 
@@ -58,7 +59,9 @@ canvas {
 
 Most effects clear the canvas every frame, so the page shows through. Three paint a translucent veil instead,
 which makes their trails: `thick` and `lines` (black unless you set `color`) and `ball` (white unless you set
-`color`). For `thick` over a colored page, add `mix-blend-mode: screen` to its canvas or give it a `color`.
+`color`). For `thick` over a colored page, add `mix-blend-mode: screen` to its canvas or give it a `color`. In
+WebKit (Safari's engine), screen blending leaves a faint web of old trails on the page: WebKit stops fading them at
+`rgb(25,25,25)`, where Chrome and Firefox fade them to black.
 
 ### React
 
@@ -99,8 +102,12 @@ import { ParticlesBg } from "nebula-particles/react";
   `particles-bg-canvas-self`.
 - `type="thick"` defaults to 150 particles, as in particles-bg. `type="custom"` reads only `config` and `bg`.
 - One extra prop: `random`, a random source in [0, 1) that the effect and the `"random"` pick use.
-- The package is ES modules only, like 0.1.x (particles-bg also shipped CommonJS). TypeScript needs `moduleResolution`
-  `bundler`, `node16` or `nodenext`; Jest needs ESM mode or `nebula-particles` in `transformIgnorePatterns`.
+- The package is ES modules only, like 0.1.x (particles-bg also shipped CommonJS), and is reached only through
+  package `exports` (there is no `main`). A bundler must read `exports` and parse the built syntax (`??=`, public
+  class fields): webpack 5 does. webpack 4, for example in Create React App 4, resolves neither `nebula-particles`
+  nor `nebula-particles/react`, so a webpack 4 project stays on particles-bg or upgrades its bundler first.
+  TypeScript needs `moduleResolution` `bundler`, `node16` or `nodenext`; Jest needs ESM mode or `nebula-particles` in
+  `transformIgnorePatterns`.
 - In TypeScript, a `config` kept in a variable needs its type, `const config: CustomConfig = { ... }` (or
   `satisfies CustomConfig`): otherwise `[4, 7]` is inferred as `number[]` and `"dead"` as `string`, which the
   stricter `CustomConfig` rejects. Inline `config={{ ... }}` needs nothing.
@@ -336,7 +343,8 @@ build of the effects, before the last review fixes; the Firefox and WebKit runs 
 starts in the browser). Its typings work with `@types/react` 16.14 and later. `npm run check:react`, also a CI job,
 checks the packed package against React 16.14.0, 17.0.2, 18.3.1 and the latest 19: install without
 `--legacy-peer-deps`, import and server-render in Node, mount, switch and unmount in jsdom, and a strict TypeScript
-consumer.
+consumer. It runs no bundler: React 16 and 17 projects on webpack 4 cannot use this package (see
+[Migrating from particles-bg](#migrating-from-particles-bg)).
 
 ## Credits
 

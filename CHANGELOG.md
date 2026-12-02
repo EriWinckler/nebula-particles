@@ -29,7 +29,9 @@ notice are the last two bullets (errors thrown in a frame, and the new `MountOpt
 - New types: `Effect`, `EffectEnv`, `EffectName`, `EffectRun`, `CustomConfig`, `CustomParticle`, `CustomRange`,
   `CustomPair`, `CustomColor` and `ParticlesBgProps`.
 - `nebula-particles/react` supports React 16.14 and 17, as particles-bg did: the peer range is now
-  `>=16.14.0` (was `>=18`), so npm no longer refuses the install next to React 16 or 17. The components call
+  `>=16.14.0` (was `>=18`), so npm no longer refuses the install next to React 16 or 17. Unlike particles-bg, the
+  package still needs a bundler that reads package `exports` and parses ES2022 syntax (webpack 5, not webpack 4 or
+  Create React App 4). The components call
   `createElement` instead of importing `react/jsx-runtime`, which Node and webpack 5 cannot resolve from an ES module
   against React 16/17, and return `ReactElement` (older `@types/react` 16/17 have no `JSX` export).
 - The demo page has an effect picker, and the selection is kept in the URL hash (`#ball`).
