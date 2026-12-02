@@ -9,32 +9,166 @@
       body {
         margin: 0;
         height: 100%;
+        background: #fff;
+        color: #222;
+        font: 16px/1.4 system-ui, sans-serif;
+      }
+      /* thick paints a black veil for its trails: on the navy page, screen blending keeps the navy visible. */
+      body[data-effect="thick"] {
         background: #0b1230;
         color: #cfd6f5;
-        font: 16px/1.4 system-ui, sans-serif;
+      }
+      body[data-effect="thick"] canvas {
+        mix-blend-mode: screen;
       }
       canvas {
         position: fixed;
         inset: 0;
         width: 100%;
         height: 100%;
-        /* The effect paints a black veil for its trails: screen blending keeps the navy visible. */
-        mix-blend-mode: screen;
       }
-      p {
+      header {
         position: relative;
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 1rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        background: rgb(255 255 255 / 0.8);
+        color: #222;
+      }
+      h1 {
         margin: 0;
-        padding: 1rem;
+        font-size: 1rem;
+      }
+      select {
+        font: inherit;
       }
     </style>
   </head>
-  <body>
-    <canvas id="nebula" aria-hidden="true"></canvas>
-    <p>nebula-particles</p>
+  <body data-effect="thick">
+    <canvas id="particles" aria-hidden="true"></canvas>
+    <header>
+      <h1>nebula-particles</h1>
+      <label for="effect">effect</label>
+      <select id="effect">
+        <option value="thick">thick (default)</option>
+        <option value="color">color</option>
+        <option value="ball">ball</option>
+        <option value="lines">lines</option>
+        <option value="circle">circle</option>
+        <option value="cobweb">cobweb</option>
+        <option value="polygon">polygon</option>
+        <option value="square">square</option>
+        <option value="tadpole">tadpole</option>
+        <option value="fountain">fountain</option>
+        <option value="custom">custom (sample config)</option>
+        <option value="random">random</option>
+      </select>
+      <span id="picked"></span>
+    </header>
     <script type="module">
-      import { mount } from "../dist/index.js";
+      import {
+        mount,
+        thick,
+        color,
+        ball,
+        lines,
+        circle,
+        cobweb,
+        polygon,
+        square,
+        tadpole,
+        fountain,
+        custom,
+      } from "../dist/index.js";
 
-      mount(document.getElementById("nebula"));
+      const effects = { thick, color, ball, lines, circle, cobweb, polygon, square, tadpole, fountain, custom };
+
+      // The sample config of particles-bg's README, unchanged.
+      const sampleConfig = {
+        num: [4, 7],
+        rps: 0.1,
+        radius: [5, 40],
+        life: [1.5, 3],
+        v: [2, 3],
+        tha: [-40, 40],
+        alpha: [0.6, 0],
+        scale: [1, 0.1],
+        position: "center",
+        color: ["random", "#ff0000"],
+        cross: "dead",
+        random: 15,
+        g: 5,
+        onParticleUpdate: (ctx, particle) => {
+          ctx.beginPath();
+          ctx.rect(particle.p.x, particle.p.y, particle.radius * 2, particle.radius * 2);
+          ctx.fillStyle = particle.color;
+          ctx.fill();
+          ctx.closePath();
+        },
+      };
+
+      // <ParticlesBg type="random">'s pick (src/react.tsx, pickRandom): particles-bg's weights
+      // (index.es.js:1739-1752) as cumulative (a, b] intervals over their total; a value matching none picks "color".
+      const weights = [
+        ["color", 0.25],
+        ["ball", 0.2],
+        ["lines", 0.2],
+        ["thick", 0.16],
+        ["circle", 0.18],
+        ["cobweb", 0.04],
+        ["polygon", 0.1],
+        ["square", 0.08],
+        ["tadpole", 0.18],
+        ["fountain", 0.15],
+      ];
+      function pickRandom(value) {
+        let total = 0;
+        for (const [, weight] of weights) total += weight;
+        let a = 0;
+        for (const [name, weight] of weights) {
+          const b = a + weight / total;
+          if (value <= b && value > a) return name;
+          a = b;
+        }
+        return "color";
+      }
+
+      const select = document.getElementById("effect");
+      const picked = document.getElementById("picked");
+      let handle = null;
+
+      // Runs the effect named in the URL hash (#ball), on a fresh canvas: thick and lines set the canvas
+      // background, and the old bitmap would otherwise stay.
+      function start() {
+        const requested = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+        const choice = Object.hasOwn(effects, requested) || requested === "random" ? requested : "thick";
+        if (handle) handle.destroy();
+        const canvas = document.createElement("canvas");
+        canvas.id = "particles";
+        canvas.setAttribute("aria-hidden", "true");
+        document.getElementById("particles").replaceWith(canvas);
+
+        // As <ParticlesBg>: "random" draws once, and its thick gets 150 particles; named effects get no num/color.
+        const name = choice === "random" ? pickRandom(Math.random()) : choice;
+        const options = { effect: effects[name] };
+        if (choice === "random" && name === "thick") options.num = 150;
+        if (name === "custom") options.config = sampleConfig;
+
+        select.value = choice;
+        picked.textContent = choice === "random" ? `picked: ${name}` : "";
+        document.body.dataset.effect = name;
+        handle = mount(canvas, options);
+      }
+
+      select.addEventListener("change", () => {
+        location.hash = select.value === "thick" ? "" : select.value;
+      });
+      window.addEventListener("hashchange", start);
+      start();
     </script>
   </body>
 </html>

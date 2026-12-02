@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.0
+
+All 11 effects of particles-bg 2.5.5, so nebula-particles can replace it. Everything from 0.1.x keeps working
+unchanged: `mount(canvas)` and `<NebulaParticles />` without new options draw exactly what 0.1.1 drew.
+
+- New effect exports: `color`, `ball`, `lines`, `thick`, `circle`, `cobweb`, `polygon`, `square`, `tadpole`,
+  `fountain` and `custom`. Each one is a separate export, so a bundle holds only the effects it imports (a
+  thick-only `import { mount }` stays under 4 kB gzipped).
+- New `mount` options, also props of `<NebulaParticles>`: `effect`, `num` and `color` (particles-bg's meaning per
+  effect), and `config` for `custom`.
+- `thick` now reads particles-bg's `num` (particle count, when `count` is not set) and `color` (canvas background
+  and trail tint).
+- New `<ParticlesBg type num color bg config />` in `nebula-particles/react`, a drop-in for particles-bg's component
+  (plus a `random` prop). `type="random"` uses particles-bg's weights, drawn once per mount.
+- `custom` reads all 22 of particles-bg's config keys, including follow mode (`emitter: "follow"`), image bodies and
+  the four callbacks. Callbacks get a particle with Proton's field names (type `CustomParticle`). `onMouseDown`
+  receives the native `MouseEvent`.
+- Every effect makes the same canvas calls as particles-bg 2.5.5, frame for frame, given the same random sequence
+  (`thick` excepted, see the README). Its visible quirks are kept on purpose, for example colors that are not 6-digit
+  hex. Every effect also runs on this package's runtime: nothing under reduced motion, paused while hidden or off
+  screen, and full cleanup on `destroy()`. This fixes particles-bg's leaks (`tadpole` never stopped, `polygon` kept
+  every emitter).
+- New types: `Effect`, `EffectEnv`, `EffectName`, `EffectRun`, `CustomConfig`, `CustomParticle`, `CustomRange`,
+  `CustomPair`, `CustomColor` and `ParticlesBgProps`.
+- The demo page has an effect picker, and the selection is kept in the URL hash (`#ball`).
+
 ## 0.1.1
 
 Same code as 0.1.0. First release published from GitHub Actions through npm trusted publishing, so it
