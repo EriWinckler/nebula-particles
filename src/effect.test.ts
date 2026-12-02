@@ -2,6 +2,7 @@
 // The effect plumbing of mount (lifecycle of an Effect) and the thick effect's num/color options.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Effect, EffectEnv, EffectRun } from "./effect";
+import { lines } from "./effects/lines";
 import { thick } from "./effects/thick";
 import { mount } from "./mount";
 import type { MountOptions } from "./mount";
@@ -202,5 +203,26 @@ describe("thick effect", () => {
     const hashes = runPort(thick, {}, { seed: 2, frames: 40, width: 390, height: 844, resizeAt: 20, resizeTo: { width: 640, height: 480 } });
     expect(hashes).toHaveLength(40);
     expect(hashes).not.toContain(EMPTY_FRAME);
+  });
+});
+
+describe("lines effect", () => {
+  it("color sets the canvas background (onCanvasDidMount, index.es.js:701-705); no color leaves it unset", () => {
+    box = { width: 100, height: 100 };
+    const recording = installRecorder();
+    try {
+      for (const [options, expected] of [
+        [{ color: "#ff8800" }, "rgb(255, 136, 0)"],
+        [{}, ""],
+      ] as const) {
+        const canvas = document.createElement("canvas");
+        const handle = mount(canvas, { effect: lines, random: mulberry32(1), ...options });
+        vi.advanceTimersToNextFrame();
+        expect(canvas.style.backgroundColor).toBe(expected);
+        handle.destroy();
+      }
+    } finally {
+      recording.restore();
+    }
   });
 });
