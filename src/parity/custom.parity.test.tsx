@@ -185,6 +185,11 @@ const cases: CustomCase[] = [
   { name: "radius [2, 40]", config: () => ({ radius: [2, 40] }) },
   { name: "life [1, 1.5]", config: () => ({ life: [1, 1.5] }) },
   { name: "life Infinity, cross bound", config: () => ({ life: Infinity, cross: "bound", num: 2, rps: 0.5 }) },
+  // JS-only shapes: a missing first end is Proton's Span default 1 (Util.initValue, proton.js:161, 522-525).
+  { name: "radius [] (Span(1))", config: () => ({ radius: [] }) },
+  { name: "num [] (Span(1))", config: () => ({ num: [] }) },
+  { name: "life [undefined, 3]", config: () => ({ life: [undefined, 3] }) },
+  { name: "mass [null, 2]", config: () => ({ mass: [null, 2] }) },
   // body
   { name: 'body "a.png"', config: () => ({ body: "a.png" }), shows: { frame: 300, includes: "drawImage" } },
   {

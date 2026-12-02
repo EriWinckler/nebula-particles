@@ -124,14 +124,16 @@ const COLORS: readonly string[] = ["#529B88", "#CDD180", "#FFFA32", "#FB6255", "
 
 /**
  * `getProp` (index.es.js:521-529): `config[key] || fallback`, and any array becomes `new Span(val[0], val[1])`,
- * whatever the key (so an array `body`, `position` or `random` is a range object, as in the original).
+ * whatever the key (so an array `body`, `position` or `random` is a range object, as in the original). A
+ * missing (`undefined`/`null`) end takes Span's default (`Util.initValue`, proton.js:161-162, 522-525).
  */
 function getProp(value: unknown, fallback?: unknown): unknown {
   const val = value || fallback;
   if (!Array.isArray(val)) return val;
   const a: unknown = val[0];
   const b: unknown = val[1];
-  return new Span(typeof a === "number" || Array.isArray(a) ? a : NaN, typeof b === "number" ? b : undefined);
+  const first = a === undefined || a === null ? undefined : typeof a === "number" || Array.isArray(a) ? a : NaN;
+  return new Span(first, typeof b === "number" ? b : undefined);
 }
 
 /** `getArrProp` (index.es.js:531-542): falsy gives `null`, an array is kept, a scalar becomes `[v, v]`. */
@@ -297,7 +299,8 @@ export const custom: Effect = {
     if (onUpdated) renderer.onParticleUpdate = (particle: Particle): void => onUpdated(ctx, particle);
     system.addRenderer(renderer);
 
-    // handleMouseDown, index.es.js:663-669: the callback is read at event time.
+    // handleMouseDown, index.es.js:663-669: `onMouseDown` is read at event time, but from the config object
+    // given at mount; particles-bg re-read `this.props.config`, so a later render's callback won (B-25).
     env.listen(canvas, "mousedown", (event) => {
       callback<[MouseEvent]>(getProp(config.onMouseDown), "onMouseDown")?.(event);
     });
