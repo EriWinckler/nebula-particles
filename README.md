@@ -262,7 +262,8 @@ Deliberate deviations:
   `button`, ...). The listener belongs to the running effect, so it is not attached under reduced motion, without a
   2D context or before the canvas has a size; particles-bg called it in every state.
 - **The canvas background** (`color` of `thick` and `lines`) is set when the effect starts, so it stays unset under
-  reduced motion. particles-bg set it at mount.
+  reduced motion. particles-bg set it at mount. `destroy()` leaves it set: to reuse the canvas for another effect,
+  clear `canvas.style.backgroundColor` yourself (particles-bg's canvas went away with its component).
 - **Image bodies are cached per mount**, not page-wide. A remounted `custom` effect waits for its images to load
   again, which the browser cache usually makes instant.
 - **`particle.rotation` with `rotate: true`** is `NaN` before the particle's first step, where Proton had the string
