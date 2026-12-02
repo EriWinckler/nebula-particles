@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Effect, EffectEnv, EffectRun } from "./effect";
 import { lines } from "./effects/lines";
+import { square } from "./effects/square";
 import { thick } from "./effects/thick";
 import { mount } from "./mount";
 import type { MountOptions } from "./mount";
@@ -224,5 +225,36 @@ describe("lines effect", () => {
     } finally {
       recording.restore();
     }
+  });
+});
+
+describe("square effect", () => {
+  it("create() runs preEmit(2) without touching the context; frame 1 draws both bursts", () => {
+    const touched: string[] = [];
+    const ctx = new Proxy({} as CanvasRenderingContext2D, {
+      get: (_target, prop) => {
+        touched.push(String(prop));
+        return () => {};
+      },
+      set: (_target, prop) => {
+        touched.push(`${String(prop)}=`);
+        return true;
+      },
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = 800;
+    canvas.height = 600;
+    const env: EffectEnv = { canvas, ctx, width: 800, height: 600, random: mulberry32(1), options: { num: 2 }, listen: () => {} };
+    const run = square.create(env);
+    // The original draws its 119 preEmit updates too (index.es.js:1005), outside any proton.update().
+    expect(touched).toEqual([]);
+    run.frame();
+    expect(touched[0]).toBe("clearRect");
+    // Burst A (born in preEmit) and burst B (born on frame 1), num rectangles each.
+    expect(touched.filter((t) => t === "fill")).toHaveLength(4);
+    touched.length = 0;
+    run.frame();
+    expect(touched.filter((t) => t === "fill")).toHaveLength(4);
+    run.destroy();
   });
 });

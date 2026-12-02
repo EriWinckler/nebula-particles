@@ -8,3 +8,4 @@ export { color } from "./effects/color";
 export { cobweb } from "./effects/cobweb";
 export { circle } from "./effects/circle";
 export { lines } from "./effects/lines";
+export { square } from "./effects/square";

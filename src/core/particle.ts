@@ -40,6 +40,9 @@ export interface ParticleData {
   rotationB?: number;
   time?: number;
   buffer?: HTMLCanvasElement;
+  /** Square's rectangle width and height, set by its renderer (index.es.js:1017-1022). */
+  w?: number;
+  h?: number;
   [key: string]: unknown;
 }
 
