@@ -1,9 +1,13 @@
 # Changelog
 
-## 0.2.0
+## 1.0.0
 
-All 11 effects of particles-bg 2.5.5, so nebula-particles can replace it. Everything from 0.1.x keeps working
-unchanged: `mount(canvas)` and `<NebulaParticles />` without new options draw exactly what 0.1.1 drew.
+1.0.0 is the first stable API: from here on versions follow semver, and a breaking change comes only in a new major
+version.
+
+All 11 effects of particles-bg 2.5.5, so nebula-particles can replace it. Code written for 0.1.x keeps working:
+`mount(canvas)` and `<NebulaParticles />` without new options draw exactly what 0.1.1 drew. The two changes it can
+notice are the last two bullets (errors thrown in a frame, and the new `MountOptions` keys).
 
 - New effect exports: `color`, `ball`, `lines`, `thick`, `circle`, `cobweb`, `polygon`, `square`, `tadpole`,
   `fountain` and `custom`. Each one is a separate export, so a bundle holds only the effects it imports (a
@@ -24,7 +28,7 @@ unchanged: `mount(canvas)` and `<NebulaParticles />` without new options draw ex
   every emitter).
 - New types: `Effect`, `EffectEnv`, `EffectName`, `EffectRun`, `CustomConfig`, `CustomParticle`, `CustomRange`,
   `CustomPair`, `CustomColor` and `ParticlesBgProps`.
-- `nebula-particles/react` supports React 16.14 and 17 again, as particles-bg did: the peer range is now
+- `nebula-particles/react` supports React 16.14 and 17, as particles-bg did: the peer range is now
   `>=16.14.0` (was `>=18`), so npm no longer refuses the install next to React 16 or 17. The components call
   `createElement` instead of importing `react/jsx-runtime`, which Node and webpack 5 cannot resolve from an ES module
   against React 16/17, and return `ReactElement` (older `@types/react` 16/17 have no `JSX` export).

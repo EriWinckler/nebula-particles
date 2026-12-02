@@ -314,14 +314,29 @@ same seed gives a different, equally random-looking picture.
 
 ## Browser support
 
-Ships ES2022 as ES modules. It needs `<canvas>` 2D and `requestAnimationFrame`. It uses `ResizeObserver`,
-`IntersectionObserver` and `matchMedia` when present (without `ResizeObserver` it listens to window resize).
+Ships ES2022 as ES modules. It needs `<canvas>` 2D and `requestAnimationFrame`. It uses
+`ResizeObserver`, `IntersectionObserver` and `matchMedia` when present (without `ResizeObserver` it listens to window
+resize).
 
-`nebula-particles/react` works with React 16.14 and later (16.14, 17, 18 and 19), with `ReactDOM.render` or
-`createRoot`, and renders on the server with `react-dom/server` (an empty `<canvas>`; the effect starts in the
-browser). Its typings work with `@types/react` 16.14 and later. CI checks the packed package against React 16.14.0,
-17.0.2, 18.3.1 and the latest 19 (`npm run check:react`): install without `--legacy-peer-deps`, import and
-server-render in Node, mount, switch and unmount in jsdom, and a strict TypeScript consumer.
+Minimum versions: Chrome and Edge 85, Firefox 79, Safari and iOS Safari 16. These come from MDN's compat data
+(`@mdn/browser-compat-data` 8.1.11) for the newest syntax in the built `dist/index.js`: the `??=` operator (Chrome
+and Edge 85, Firefox 79) and public class fields (Safari 16; MDN lists Safari 14.1-15.6 as partial). They are derived,
+not tested on those versions.
+
+Tested before release, in Playwright's browser builds (Safari itself and mobile browsers were not run): Chrome
+Headless Shell 159, Firefox 159 and WebKit 27.2 (Safari's engine). In each, the 10 effects other than `thick` drew
+pixel-identical frames to particles-bg 2.5.5 given the same random sequence, the canvas behavior behind
+[Faithful quirks](#faithful-quirks) held (invalid colors ignored, sizing resets the context), and the pages logged no
+errors. Firefox and WebKit were also run under reduced motion: nothing animated. The Chromium run used an earlier
+build of the effects, before the last review fixes; the Firefox and WebKit runs used the 1.0.0 core
+(`dist/index.js`).
+
+`nebula-particles/react` works with React 16.14 and later (16.14, 17, 18 and 19; peer range `>=16.14.0`), with
+`ReactDOM.render` or `createRoot`, and renders on the server with `react-dom/server` (an empty `<canvas>`; the effect
+starts in the browser). Its typings work with `@types/react` 16.14 and later. `npm run check:react`, also a CI job,
+checks the packed package against React 16.14.0, 17.0.2, 18.3.1 and the latest 19: install without
+`--legacy-peer-deps`, import and server-render in Node, mount, switch and unmount in jsdom, and a strict TypeScript
+consumer.
 
 ## Credits
 
