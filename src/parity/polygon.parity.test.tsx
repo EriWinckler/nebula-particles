@@ -56,14 +56,17 @@ describe("polygon parity", () => {
       Proton.prototype.update = protonUpdate;
     }
 
-    // Sampled when each update starts: the list as the previous frame() left it (after its prune).
+    // Sampled when each update starts (the list as the previous frame() left it, after its prune) and when
+    // it ends (before this frame's prune: new children and children emptied this frame still listed).
     const systemUpdate = System.prototype.update;
     let portUpdates = 0;
     let portMax = 0;
+    let portPeak = 0;
     System.prototype.update = function (this: System): void {
       portUpdates++;
       portMax = Math.max(portMax, this.emitters.length);
       systemUpdate.call(this);
+      portPeak = Math.max(portPeak, this.emitters.length);
     };
     let port: string[];
     try {
@@ -76,6 +79,7 @@ describe("polygon parity", () => {
     expect(portUpdates).toBe(run.frames);
     expect(firstDivergence(original, port)).toBe(-1);
     expect(portMax).toBeLessThanOrEqual(holding + 1);
+    expect(portPeak).toBeLessThanOrEqual(holding + 1);
     expect(originalEmitters).toBeGreaterThan(holding + 1);
   });
 });
