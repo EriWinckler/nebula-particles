@@ -145,6 +145,8 @@ export class Collision extends BaseBehaviour {
   readonly emitter: Emitter;
   readonly mass: boolean;
   readonly delta: Vector2D = new Vector2D();
+  /** Scratch for Proton's `delta.clone()` (proton.js:3113): same values, no allocation per overlap. */
+  readonly push: Vector2D = new Vector2D();
 
   constructor(emitter: Emitter, mass?: boolean) {
     super();
@@ -153,9 +155,11 @@ export class Collision extends BaseBehaviour {
   }
 
   applyBehaviour(particle: Particle, _time: number, index: number): void {
-    const pool = this.emitter.particles.slice(index);
+    // Proton copies `particles.slice(index)` (proton.js:3085); nothing here adds or removes particles, so
+    // reading the list in place from `index` visits the same particles in the same order, with no copy.
+    const pool = this.emitter.particles;
     const length = pool.length;
-    for (let i = 0; i < length; i++) {
+    for (let i = index; i < length; i++) {
       const other = pool[i]!;
       if (other === particle) continue;
       this.delta.copy(other.p);
@@ -168,7 +172,7 @@ export class Collision extends BaseBehaviour {
         const totalMass = particle.mass + other.mass;
         const averageMass1 = this.mass ? other.mass / totalMass : 0.5;
         const averageMass2 = this.mass ? particle.mass / totalMass : 0.5;
-        particle.p.add(this.delta.clone().normalize().multiplyScalar(overlap * -averageMass1));
+        particle.p.add(this.push.copy(this.delta).normalize().multiplyScalar(overlap * -averageMass1));
         other.p.add(this.delta.normalize().multiplyScalar(overlap * averageMass2));
       }
     }

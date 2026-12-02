@@ -44,10 +44,12 @@ export const lines: Effect = {
     system.addEmitter(emitter);
 
     // createRenderer, index.es.js:758-779: a 2% veil instead of the clear, and each particle's last
-    // step as a line. `color` is read on every frame in the original; the options do not change here.
+    // step as a line. `color` is read on every frame in the original; the options do not change here
+    // (mount copies them), so the veil is computed once.
+    const veil = getColor(options.color, 0.02) || "rgba(0, 0, 0, 0.02)";
     const renderer = new CanvasRenderer(canvas, ctx);
     renderer.onProtonUpdate = (): void => {
-      ctx.fillStyle = getColor(options.color, 0.02) || "rgba(0, 0, 0, 0.02)";
+      ctx.fillStyle = veil;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     };
     renderer.onParticleUpdate = (particle): void => {

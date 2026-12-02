@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Effect, EffectEnv, EffectRun } from "./effect";
 import { ball } from "./effects/ball";
+import { cobweb } from "./effects/cobweb";
 import { custom } from "./effects/custom";
 import { fountain } from "./effects/fountain";
 import { lines } from "./effects/lines";
@@ -519,5 +520,39 @@ describe("mount robustness (M9 review)", () => {
     expect(tick()).toBeInstanceOf(Error);
     expect(events).toEqual(["create 100x100 canvas 100x100", "frame", "destroy"]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("per-frame allocations (M9 review)", () => {
+  /** A context that accepts every call and property. */
+  function sinkContext(): CanvasRenderingContext2D {
+    return new Proxy({} as CanvasRenderingContext2D, { get: () => () => {}, set: () => true });
+  }
+
+  function envFor(options: MountOptions): EffectEnv {
+    const canvas = document.createElement("canvas");
+    canvas.width = 800;
+    canvas.height = 600;
+    return { canvas, ctx: sinkContext(), width: 800, height: 600, random: mulberry32(1), options, listen: () => {} };
+  }
+
+  it("ball's Collision reads the particle list in place (no slice per particle per frame)", () => {
+    const run = ball.create(envFor({ num: 30 }));
+    for (let k = 0; k < 300; k++) run.frame();
+    const slice = vi.spyOn(Array.prototype, "slice");
+    for (let k = 0; k < 120; k++) run.frame();
+    expect(slice).not.toHaveBeenCalled();
+    run.destroy();
+  });
+
+  it("cobweb parses its color once, not once per line per frame", () => {
+    const run = cobweb.create(envFor({ color: "#ff0000" }));
+    for (let k = 0; k < 60; k++) run.frame();
+    const exec = vi.spyOn(RegExp.prototype, "exec");
+    for (let k = 0; k < 120; k++) run.frame();
+    // Only particles-bg's 6-digit hex regex (src/effects/colors.ts) counts; the test runtime runs others.
+    const hexParses = exec.mock.contexts.filter((re) => (re as RegExp).source.includes("[a-f\\d]{2}"));
+    expect(hexParses).toHaveLength(0);
+    run.destroy();
   });
 });

@@ -17,7 +17,16 @@ function hexToRgb(hex: string): { r?: number; g?: number; b?: number } {
  * `null` otherwise. A non-string color is matched as its string form, as the regex does.
  */
 export function getColor(color: unknown, a: number): string | null {
+  const prefix = colorPrefix(color);
+  return prefix === null ? null : prefix + a + ")";
+}
+
+/**
+ * `getColor` up to its alpha: `"rgba(r,g,b, "` for a truthy color, `null` otherwise. `prefix + a + ")"` is
+ * `getColor(color, a)`, so a loop drawing many alphas of one color parses it once.
+ */
+export function colorPrefix(color: unknown): string | null {
   if (!color) return null;
   const c = hexToRgb(String(color));
-  return "rgba(" + c.r + "," + c.g + "," + c.b + ", " + a + ")";
+  return "rgba(" + c.r + "," + c.g + "," + c.b + ", ";
 }

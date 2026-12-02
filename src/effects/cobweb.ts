@@ -11,7 +11,7 @@ import { Span } from "../core/math";
 import { CanvasRenderer } from "../core/renderer";
 import { System } from "../core/system";
 import { RectZone } from "../core/zones";
-import { getColor } from "./colors";
+import { colorPrefix } from "./colors";
 
 /** Dots closer than this many px are joined (index.es.js:1131). */
 const R = 140;
@@ -43,6 +43,9 @@ export const cobweb: Effect = {
 
     const renderer = new CanvasRenderer(env.canvas, ctx);
     // createRenderer, index.es.js:1133-1153: after every update, each pair closer than R, i < j.
+    // The original parses `color` for every line (index.es.js:1144); the options do not change here, so the
+    // `"rgba(r,g,b, "` part is computed once and the stroke strings are the same.
+    const linePrefix = colorPrefix(options.color);
     renderer.onProtonUpdateAfter = (): void => {
       const particles = emitter.particles;
       for (let i = 0; i < particles.length; i++) {
@@ -52,7 +55,7 @@ export const cobweb: Effect = {
           const dis = pA.p.distanceTo(pB.p);
           if (dis < R) {
             const alpha = (1 - dis / R) * 0.5;
-            ctx.strokeStyle = getColor(options.color, alpha) || "rgba(3, 3, 3, " + alpha + ")";
+            ctx.strokeStyle = linePrefix !== null ? linePrefix + alpha + ")" : "rgba(3, 3, 3, " + alpha + ")";
             ctx.beginPath();
             ctx.moveTo(pA.p.x, pA.p.y);
             ctx.lineTo(pB.p.x, pB.p.y);
