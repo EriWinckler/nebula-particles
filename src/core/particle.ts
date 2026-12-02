@@ -46,6 +46,9 @@ export interface ParticleData {
   /** Tadpole's tail samples, newest first as flat `x, y` pairs, and its update counter (index.es.js:1340-1360). */
   points?: number[];
   index?: number;
+  /** Polygon's corner count, set by its renderer, and its spawn counter (index.es.js:1482-1484, 1587-1597). */
+  count?: number;
+  emitterCount?: number;
   [key: string]: unknown;
 }
 

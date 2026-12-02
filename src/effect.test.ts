@@ -5,6 +5,7 @@ import type { Effect, EffectEnv, EffectRun } from "./effect";
 import { ball } from "./effects/ball";
 import { fountain } from "./effects/fountain";
 import { lines } from "./effects/lines";
+import { polygon } from "./effects/polygon";
 import { square } from "./effects/square";
 import { tadpole } from "./effects/tadpole";
 import { thick } from "./effects/thick";
@@ -305,6 +306,27 @@ describe("ball effect", () => {
     try {
       const canvas = document.createElement("canvas");
       const handle = mount(canvas, { effect: ball, random: mulberry32(1), color: "#ff8800" });
+      for (let k = 0; k < 3; k++) vi.advanceTimersToNextFrame();
+      expect(canvas.style.backgroundColor).toBe("");
+      const recorder = recording.recorderFor(canvas);
+      const drawn = recorder.streamHash();
+      handle.destroy();
+      expect(vi.getTimerCount()).toBe(0);
+      for (let k = 0; k < 3; k++) vi.advanceTimersToNextFrame();
+      expect(recorder.streamHash()).toBe(drawn);
+    } finally {
+      recording.restore();
+    }
+  });
+});
+
+describe("polygon effect", () => {
+  it("never reads color (index.es.js:1426-1628), so the canvas background stays unset; destroy stops drawing", () => {
+    box = { width: 100, height: 100 };
+    const recording = installRecorder();
+    try {
+      const canvas = document.createElement("canvas");
+      const handle = mount(canvas, { effect: polygon, random: mulberry32(1), color: "#ff8800" });
       for (let k = 0; k < 3; k++) vi.advanceTimersToNextFrame();
       expect(canvas.style.backgroundColor).toBe("");
       const recorder = recording.recorderFor(canvas);
