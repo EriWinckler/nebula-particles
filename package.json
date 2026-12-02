@@ -65,6 +65,7 @@
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
     "jsdom": "^31.0.1",
+    "nebula-particles-0.1.1": "npm:nebula-particles@0.1.1",
     "particles-bg": "2.5.5",
     "proton-engine": "4.2.1",
     "publint": "^0.3.25",

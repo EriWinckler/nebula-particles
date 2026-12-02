@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-// Golden streams of 0.1.1's default path (`mount(canvas)` + a seeded `random`), recorded before any
-// mount.ts change: later milestones must leave these snapshots untouched (plan AC2).
+// The default path (`mount(canvas)` + a seeded `random`) must draw exactly what the published 0.1.1 draws (plan AC2).
+// Both run here, in the same environment: an absolute snapshot is platform-dependent, because V8's Math.sin/cos can
+// differ in the last bit between CPU architectures (green on macOS arm64, red on Linux x64 CI).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mount as mount011 } from "nebula-particles-0.1.1";
 import { mount } from "./mount";
-import { EMPTY_FRAME, installRecorder, mulberry32 } from "./test-utils";
+import { EMPTY_FRAME, firstDivergence, installRecorder, mulberry32 } from "./test-utils";
 
 const FRAMES = 300;
 /** Resize between frame RESIZE_AT - 1 and RESIZE_AT, as runOriginal does. */
@@ -50,19 +52,20 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLCanvasElement.prototype, "clientHeight");
 });
 
-interface Golden {
+interface Run {
   /** sha256 over the whole stream: context calls, canvas width/height, style.cssText. */
   stream: string;
-  /** The literal entries of frames 1 and 2 (only for the runs that keep them). */
-  frames?: string[][];
+  frameHashes: string[];
 }
 
-function record(seed: number, width: number, height: number, literal: boolean): Golden {
+type Mount = (canvas: HTMLCanvasElement, options: { random: () => number }) => { destroy(): void };
+
+function record(mountFn: Mount, seed: number, width: number, height: number): Run {
   box = { width, height };
-  const recording = installRecorder({ literalFrames: literal ? [1, 2] : [] });
+  const recording = installRecorder();
   try {
     const canvas = document.createElement("canvas");
-    const handle = mount(canvas, { random: mulberry32(seed) });
+    const handle = mountFn(canvas, { random: mulberry32(seed) });
     for (let k = 1; k <= FRAMES; k++) {
       if (k === RESIZE_AT) {
         box = { ...RESIZE_TO };
@@ -80,31 +83,38 @@ function record(seed: number, width: number, height: number, literal: boolean): 
     const rec = recording.recorderFor(canvas);
     expect(rec.frameHashes).toHaveLength(FRAMES);
     expect(rec.frameHashes).not.toContain(EMPTY_FRAME);
-    const golden: Golden = { stream: rec.streamHash() };
-    if (literal) golden.frames = [rec.literal.get(1)!, rec.literal.get(2)!];
-    return golden;
+    return { stream: rec.streamHash(), frameHashes: [...rec.frameHashes] };
   } finally {
     recording.restore();
+    resizeCallbacks.length = 0;
   }
 }
 
-describe("thick golden stream (0.1.1 default path)", () => {
+describe("thick default path draws what the published 0.1.1 draws", () => {
   for (const [width, height] of [
     [800, 600],
     [390, 844],
   ] as const) {
     for (const seed of [1, 2, 3]) {
-      // Frames 1-2 are kept literally for seed 1 only: all six runs literally would pass the 100 kB snapshot cap.
-      const literal = seed === 1;
       it(`seed ${seed} at ${width}x${height}, resized to 640x480 at frame ${RESIZE_AT}`, () => {
-        expect(record(seed, width, height, literal)).toMatchSnapshot();
+        const published = record(mount011, seed, width, height);
+        const current = record(mount, seed, width, height);
+        expect(firstDivergence(current.frameHashes, published.frameHashes)).toBe(-1);
+        expect(current.stream).toBe(published.stream);
       });
     }
   }
 
   it("is reproducible: the same seed gives the same stream, another seed another", () => {
-    const a = record(1, 800, 600, false).stream;
-    expect(record(1, 800, 600, false).stream).toBe(a);
-    expect(record(2, 800, 600, false).stream).not.toBe(a);
+    const a = record(mount, 1, 800, 600).stream;
+    expect(record(mount, 1, 800, 600).stream).toBe(a);
+    expect(record(mount, 2, 800, 600).stream).not.toBe(a);
+  });
+
+  it("detects a difference: 0.1.1 with another option draws another stream", () => {
+    const published = record(mount011, 1, 800, 600);
+    box = { width: 800, height: 600 };
+    const current = record((canvas, options) => mount(canvas, { ...options, radius: 9 }), 1, 800, 600);
+    expect(firstDivergence(current.frameHashes, published.frameHashes)).toBe(0);
   });
 });
