@@ -4,10 +4,10 @@
 
 Canvas particle effects for the web, and the successor of [particles-bg](https://github.com/lindelof/particles-bg):
 all 11 of its effects (`color`, `ball`, `lines`, `thick`, `circle`, `cobweb`, `polygon`, `square`, `tadpole`,
-`fountain`, `custom`), ported so that they draw the same frames as particles-bg 2.5.5. It has a framework-free core
-(`mount(canvas, { effect })`), a React component (`<NebulaParticles />`) and a drop-in `<ParticlesBg />`. It is
-written in TypeScript and ships as ES modules with no runtime dependencies. Each effect is its own export, so a page
-bundles only the effects it imports. [Live demo](https://eriwinckler.github.io/nebula-particles/).
+`fountain`, `custom`), ported so that they draw the same frames as particles-bg 2.5.5 (`thick` keeps its 0.1.x
+engine, see [Thick](#thick)). It has a framework-free core (`mount(canvas, { effect })`), a React component
+(`<NebulaParticles />`) and a drop-in `<ParticlesBg />`. It is written in TypeScript and ships as ES modules with no
+runtime dependencies. Each effect is its own export, so a page bundles only the effects it imports. [Live demo](https://eriwinckler.github.io/nebula-particles/).
 
 Coming from particles-bg? Change the import and keep your JSX:
 
@@ -220,11 +220,12 @@ The goal is that a page looks the same after switching from particles-bg. So the
 oddities, and issues the same canvas calls in these cases too:
 
 - **Colors that are not 6-digit hex.** Where particles-bg turns `color` into an `rgba()` veil or line color, only
-  6-digit hex works. Anything else becomes `rgba(undefined,undefined,undefined, a)`, which browsers ignore, so the veil
-  keeps the previous fill color. Particle colors go through Proton's parser, which misreads 3-digit hex: `#333` becomes
-  `rgba(51,3,NaN,a)`. A named color gives `NaN` channels.
+  6-digit hex works. Anything else becomes `rgba(undefined,undefined,undefined, a)`, an invalid color that the canvas
+  spec says to ignore, so the veil keeps the previous fill color. Particle colors go through Proton's parser, which
+  misreads 3-digit hex: `#333` becomes `rgba(51,3,NaN,a)`. A named color gives `NaN` channels.
 - **No composite operation.** particles-bg sets a composite mode per effect (`darker`, `lighter`, `darken`, `xor`), but
-  sets it before it sizes the canvas, which resets it. The port draws with the default `source-over` and never sets one.
+  sets it before it sizes the canvas, and sizing a canvas resets its context state (canvas spec). The port draws with
+  the default `source-over` and never sets one.
 - **Resizing** follows each effect's original handler. `ball`, `color`, `polygon` and `fountain` update nothing:
   their spawn points and bounce walls keep the size the effect started with. The others update their wrap or bounce
   area, and their spawn points stay where they were. A resize clears the canvas.
