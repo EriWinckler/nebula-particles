@@ -10,3 +10,4 @@ export { circle } from "./effects/circle";
 export { lines } from "./effects/lines";
 export { square } from "./effects/square";
 export { tadpole } from "./effects/tadpole";
+export { fountain } from "./effects/fountain";

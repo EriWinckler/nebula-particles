@@ -2,6 +2,7 @@
 // The effect plumbing of mount (lifecycle of an Effect) and the thick effect's num/color options.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Effect, EffectEnv, EffectRun } from "./effect";
+import { fountain } from "./effects/fountain";
 import { lines } from "./effects/lines";
 import { square } from "./effects/square";
 import { tadpole } from "./effects/tadpole";
@@ -274,6 +275,22 @@ describe("tadpole effect", () => {
       expect(vi.getTimerCount()).toBe(0);
       for (let k = 0; k < 5; k++) vi.advanceTimersToNextFrame();
       expect(recorder.streamHash()).toBe(drawn);
+    } finally {
+      recording.restore();
+    }
+  });
+});
+
+describe("fountain effect", () => {
+  it("ignores color: no canvas background (index.es.js:1708-1715 passes no color)", () => {
+    box = { width: 100, height: 100 };
+    const recording = installRecorder();
+    try {
+      const canvas = document.createElement("canvas");
+      const handle = mount(canvas, { effect: fountain, random: mulberry32(1), color: "#ff8800" });
+      for (let k = 0; k < 3; k++) vi.advanceTimersToNextFrame();
+      expect(canvas.style.backgroundColor).toBe("");
+      handle.destroy();
     } finally {
       recording.restore();
     }
