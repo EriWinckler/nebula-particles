@@ -43,6 +43,9 @@ export interface ParticleData {
   /** Square's rectangle width and height, set by its renderer (index.es.js:1017-1022). */
   w?: number;
   h?: number;
+  /** Tadpole's tail samples, newest first as flat `x, y` pairs, and its update counter (index.es.js:1340-1360). */
+  points?: number[];
+  index?: number;
   [key: string]: unknown;
 }
 

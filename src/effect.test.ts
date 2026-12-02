@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Effect, EffectEnv, EffectRun } from "./effect";
 import { lines } from "./effects/lines";
 import { square } from "./effects/square";
+import { tadpole } from "./effects/tadpole";
 import { thick } from "./effects/thick";
 import { mount } from "./mount";
 import type { MountOptions } from "./mount";
@@ -256,5 +257,25 @@ describe("square effect", () => {
     run.frame();
     expect(touched.filter((t) => t === "fill")).toHaveLength(4);
     run.destroy();
+  });
+});
+
+describe("tadpole effect", () => {
+  it("stops drawing on destroy (the original never removes its loop, index.es.js:1404-1411)", () => {
+    box = { width: 300, height: 200 };
+    const recording = installRecorder();
+    try {
+      const canvas = document.createElement("canvas");
+      const handle = mount(canvas, { effect: tadpole, random: mulberry32(1) });
+      for (let k = 0; k < 5; k++) vi.advanceTimersToNextFrame();
+      const recorder = recording.recorderFor(canvas);
+      const drawn = recorder.streamHash();
+      handle.destroy();
+      expect(vi.getTimerCount()).toBe(0);
+      for (let k = 0; k < 5; k++) vi.advanceTimersToNextFrame();
+      expect(recorder.streamHash()).toBe(drawn);
+    } finally {
+      recording.restore();
+    }
   });
 });
