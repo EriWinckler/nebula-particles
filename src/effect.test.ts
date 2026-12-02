@@ -381,3 +381,143 @@ describe("custom effect", () => {
     }
   });
 });
+
+describe("mount robustness (M9 review)", () => {
+  /** Advances one animation frame and returns the error it threw, if any. */
+  function tick(): unknown {
+    try {
+      vi.advanceTimersToNextFrame();
+      return null;
+    } catch (error) {
+      return error;
+    }
+  }
+
+  it("keeps animating after a frame throws, as RAFManager.tick requests the next frame before its callbacks", () => {
+    box = { width: 100, height: 100 };
+    const recording = installRecorder();
+    try {
+      let calls = 0;
+      const errors: unknown[] = [];
+      const handle = mount(document.createElement("canvas"), {
+        effect: custom,
+        random: mulberry32(1),
+        config: {
+          onUpdate(): void {
+            if (++calls === 3) throw new Error("callback");
+          },
+        },
+      });
+      for (let k = 0; k < 10; k++) {
+        const error = tick();
+        if (error) errors.push(error);
+      }
+      expect(errors).toHaveLength(1);
+      expect(calls).toBe(10);
+      expect(vi.getTimerCount()).toBe(1);
+      handle.destroy();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      recording.restore();
+    }
+  });
+
+  it("still stops for good when the effect's create() throws (no retry every frame)", () => {
+    box = { width: 100, height: 100 };
+    let creates = 0;
+    const effect: Effect = {
+      name: "color",
+      create(): EffectRun {
+        creates++;
+        throw new Error("create");
+      },
+    };
+    mount(document.createElement("canvas"), { effect });
+    expect(tick()).toBeInstanceOf(Error);
+    for (let k = 0; k < 3; k++) tick();
+    expect(creates).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("reads the options object at mount(): a later mutation does not reach the first frame (0.1.1 behavior)", () => {
+    const recording = installRecorder({ literalFrames: [1] });
+    try {
+      const canvas = document.createElement("canvas");
+      const options: MountOptions = { count: 5, random: mulberry32(1) };
+      const handle = mount(canvas, options);
+      options.count = 50;
+      box = { width: 300, height: 200 };
+      recording.beginFrame();
+      vi.advanceTimersToNextFrame();
+      recording.endFrame();
+      const arcs = recording.recorderFor(canvas).literal.get(1)!.filter((entry) => entry.startsWith("arc("));
+      expect(arcs).toHaveLength(5);
+      handle.destroy();
+    } finally {
+      recording.restore();
+    }
+  });
+
+  for (const hook of ["onParticleUpdate", "onParticleCreated"] as const) {
+    it(`destroy() from inside custom's ${hook} finishes the frame without throwing and stops the loop`, () => {
+      box = { width: 100, height: 100 };
+      const recording = installRecorder();
+      try {
+        let calls = 0;
+        let destroyed = 0;
+        const canvas = document.createElement("canvas");
+        const handle = mount(canvas, {
+          effect: custom,
+          random: mulberry32(1),
+          config: {
+            num: 5,
+            rps: 0.01,
+            [hook](): void {
+              if (++calls === 2) {
+                handle.destroy();
+                destroyed = calls;
+              }
+            },
+          },
+        });
+        const errors: unknown[] = [];
+        for (let k = 0; k < 20; k++) {
+          const error = tick();
+          if (error) errors.push(error);
+        }
+        expect(errors).toEqual([]);
+        expect(destroyed).toBe(2);
+        expect(vi.getTimerCount()).toBe(0);
+        const drawn = recording.recorderFor(canvas).streamHash();
+        for (let k = 0; k < 3; k++) tick();
+        expect(recording.recorderFor(canvas).streamHash()).toBe(drawn);
+      } finally {
+        recording.restore();
+      }
+    });
+  }
+
+  it("destroy() and then a throw in the same callback: the run is destroyed and nothing is rescheduled", () => {
+    const { effect, events } = probe();
+    box = { width: 100, height: 100 };
+    let handle: ReturnType<typeof mount> | null = null;
+    const throwing: Effect = {
+      name: "color",
+      create(env: EffectEnv): EffectRun {
+        const run = effect.create(env);
+        return {
+          ...run,
+          frame(): void {
+            run.frame();
+            handle!.destroy();
+            throw new Error("after destroy");
+          },
+        };
+      },
+    };
+    handle = mount(document.createElement("canvas"), { effect: throwing });
+    expect(tick()).toBeInstanceOf(Error);
+    expect(events).toEqual(["create 100x100 canvas 100x100", "frame", "destroy"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});

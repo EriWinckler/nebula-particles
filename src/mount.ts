@@ -36,6 +36,9 @@ const INERT: NebulaHandle = { destroy() {}, pause() {}, resume() {} };
  * document is hidden or the canvas is off screen.
  */
 export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): NebulaHandle {
+  // A shallow copy, as 0.1.1 took one: effects read the options after mount() returns (at their first
+  // sized frame, or every frame), and a caller mutating its object afterwards must not reach them.
+  options = { ...options };
   const { respectReducedMotion = true, random = Math.random, effect = thick } = options;
 
   if (
@@ -60,6 +63,7 @@ export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): Ne
   let height = 0;
   let frameId = 0;
   let destroyed = false;
+  let inFrame = false;
   let paused = false;
   let documentVisible = typeof document === "undefined" || !document.hidden;
   let onScreen = true;
@@ -94,8 +98,27 @@ export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): Ne
 
   function frame(): void {
     frameId = 0;
-    if (run || measure()) run!.frame();
-    schedule();
+    // No size yet: wait for the next frame. A create() that throws stops the loop here (no retry).
+    if (!run && !measure()) {
+      schedule();
+      return;
+    }
+    // The next frame is requested even when this one throws (a custom callback is user code), as the
+    // original's RAFManager.tick requests it before running its callbacks. A destroy() called from inside
+    // the frame takes the run down only once the frame has unwound, so no loop iterates a torn-down system.
+    inFrame = true;
+    try {
+      run!.frame();
+    } finally {
+      inFrame = false;
+      if (destroyed) destroyRun();
+      else schedule();
+    }
+  }
+
+  function destroyRun(): void {
+    run?.destroy();
+    run = null;
   }
 
   function schedule(): void {
@@ -149,8 +172,7 @@ export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): Ne
       document.removeEventListener("visibilitychange", onVisibility);
       for (const [target, type, listener] of listeners) target.removeEventListener(type, listener);
       listeners.length = 0;
-      run?.destroy();
-      run = null;
+      if (!inFrame) destroyRun();
     },
     pause(): void {
       paused = true;
