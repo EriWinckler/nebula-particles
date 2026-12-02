@@ -319,7 +319,9 @@ Ships ES2022 as ES modules. It needs `<canvas>` 2D and `requestAnimationFrame`. 
 
 `nebula-particles/react` works with React 16.14 and later (16.14, 17, 18 and 19), with `ReactDOM.render` or
 `createRoot`, and renders on the server with `react-dom/server` (an empty `<canvas>`; the effect starts in the
-browser). Its typings work with `@types/react` 16.14 and later.
+browser). Its typings work with `@types/react` 16.14 and later. CI checks the packed package against React 16.14.0,
+17.0.2, 18.3.1 and the latest 19 (`npm run check:react`): install without `--legacy-peer-deps`, import and
+server-render in Node, mount, switch and unmount in jsdom, and a strict TypeScript consumer.
 
 ## Credits
 

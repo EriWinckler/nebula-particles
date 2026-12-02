@@ -18,3 +18,13 @@ jobs:
       - run: npm run build
       - run: npm run lint:pkg
       - run: npm run check:size
+  react-compat:
+    # Installs React 16.14, 17, 18 and 19 from the registry next to the packed tarball (network; not in prepublishOnly).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run check:react

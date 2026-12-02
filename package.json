@@ -57,6 +57,7 @@
     "test": "vitest run",
     "lint:pkg": "publint --strict && npm_config_dry_run=false attw --pack . --profile esm-only",
     "check:size": "node scripts/check-size.mjs",
+    "check:react": "node scripts/check-react-compat.mjs",
     "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run lint:pkg && npm run check:size"
   },
   "devDependencies": {
