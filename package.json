@@ -53,7 +53,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint:pkg": "publint --strict && npm_config_dry_run=false attw --pack . --profile esm-only",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run lint:pkg"
+    "check:size": "node scripts/check-size.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run lint:pkg && npm run check:size"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
