@@ -1,7 +1,7 @@
 {
   "name": "nebula-particles",
   "version": "0.1.1",
-  "description": "Glowing, drifting canvas particles (framework-free core + React component)",
+  "description": "Canvas particle effects, the successor of particles-bg: 11 effects (framework-free core + React component)",
   "type": "module",
   "sideEffects": false,
   "license": "MIT",
@@ -21,7 +21,7 @@
     "./package.json": "./package.json"
   },
   "peerDependencies": {
-    "react": ">=18"
+    "react": ">=16.14.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -41,9 +41,12 @@
   },
   "keywords": [
     "particles",
+    "particle-effects",
+    "particles-bg",
     "canvas",
     "animation",
     "background",
+    "proton",
     "react",
     "typescript"
   ],
@@ -53,18 +56,28 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint:pkg": "publint --strict && npm_config_dry_run=false attw --pack . --profile esm-only",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run lint:pkg"
+    "check:size": "node scripts/check-size.mjs",
+    "check:react": "node scripts/check-react-compat.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run lint:pkg && npm run check:size"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
     "jsdom": "^31.0.1",
+    "nebula-particles-0.1.1": "npm:nebula-particles@0.1.1",
+    "particles-bg": "2.5.5",
+    "proton-engine": "4.2.1",
     "publint": "^0.3.25",
+    "raf-manager": "0.3.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "rolldown": "~1.3.4",
     "tsdown": "^0.23.7",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "proton-engine": "4.2.1"
   }
 }

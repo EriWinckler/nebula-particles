@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mount, particleCount } from "./index";
-import { NebulaParticles } from "./react";
+import { ball, circle, cobweb, color, custom, fountain, lines, mount, particleCount, polygon, square, tadpole, thick } from "./index";
+import type { Effect, EffectEnv, EffectName } from "./index";
+import { NebulaParticles, ParticlesBg } from "./react";
 
 const fakeCtx = {
   fillStyle: "",
@@ -195,6 +196,157 @@ describe("mount", () => {
     const handle = mount(canvas);
     expect(() => handle.pause()).not.toThrow();
     expect(() => handle.destroy()).not.toThrow();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("NebulaParticles with an effect", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("passes effect, num, color and config through to mount", () => {
+    const envs: EffectEnv[] = [];
+    vi.spyOn(custom, "create").mockImplementation((env) => {
+      envs.push(env);
+      return { frame() {}, resize() {}, destroy() {} };
+    });
+    const config = { num: 3 };
+    render(<NebulaParticles effect={custom} num={4} color="#123456" config={config} />);
+    vi.advanceTimersToNextFrame();
+    expect(envs).toHaveLength(1);
+    expect(envs[0]!.options).toMatchObject({ num: 4, color: "#123456", config });
+  });
+});
+
+const ALL: readonly Effect[] = [color, ball, lines, thick, circle, cobweb, polygon, square, tadpole, fountain, custom];
+
+/** Spies every effect's `create` (drawing nothing) and returns what was created, with its options. */
+function spyEffects(): Array<{ name: EffectName; env: EffectEnv }> {
+  const created: Array<{ name: EffectName; env: EffectEnv }> = [];
+  for (const effect of ALL) {
+    vi.spyOn(effect, "create").mockImplementation((env) => {
+      created.push({ name: effect.name, env });
+      return { frame() {}, resize() {}, destroy() {} };
+    });
+  }
+  return created;
+}
+
+describe("ParticlesBg", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("renders one aria-hidden canvas with the original class name and a 100% box", () => {
+    const { container } = render(<ParticlesBg />);
+    const canvases = container.querySelectorAll("canvas");
+    expect(canvases).toHaveLength(1);
+    const canvas = canvases[0]!;
+    expect(canvas.getAttribute("aria-hidden")).toBe("true");
+    expect(canvas.className).toBe("particles-bg-canvas-self");
+    expect(canvas.style.cssText).toBe("width: 100%; height: 100%;");
+  });
+
+  it("bg: true is an absolute layer behind the content; an object is merged; anything else is ignored", () => {
+    const style = (bg: unknown): string => {
+      const { container, unmount } = render(<ParticlesBg bg={bg as boolean} />);
+      const css = container.querySelector("canvas")!.style.cssText;
+      unmount();
+      return css;
+    };
+    expect(style(true)).toBe("width: 100%; height: 100%; position: absolute; z-index: -1; top: 0px; left: 0px;");
+    expect(style({ height: "50vh", opacity: 0.5 })).toBe("width: 100%; height: 50vh; opacity: 0.5;");
+    expect(style(false)).toBe("width: 100%; height: 100%;");
+    expect(style("yes")).toBe("width: 100%; height: 100%;");
+  });
+
+  it("maps type case-insensitively; an unknown or absent type is color", () => {
+    const pick = (type: unknown): EffectName => {
+      const created = spyEffects();
+      const { unmount } = render(<ParticlesBg type={type as string} />);
+      vi.advanceTimersToNextFrame();
+      unmount();
+      vi.restoreAllMocks();
+      expect(created).toHaveLength(1);
+      return created[0]!.name;
+    };
+    for (const effect of ALL) {
+      expect(pick(effect.name)).toBe(effect.name);
+      expect(pick(effect.name.toUpperCase())).toBe(effect.name);
+    }
+    expect(pick(undefined)).toBe("color");
+    expect(pick(null)).toBe("color");
+    expect(pick("sparkles")).toBe("color");
+  });
+
+  it("forwards num and color; thick gets num || 150; custom gets only config", () => {
+    const options = (props: Record<string, unknown>) => {
+      const created = spyEffects();
+      const { unmount } = render(<ParticlesBg {...props} />);
+      vi.advanceTimersToNextFrame();
+      unmount();
+      vi.restoreAllMocks();
+      return created[0]!.env.options;
+    };
+    expect(options({ type: "ball", num: 30, color: "#ff8800" })).toMatchObject({ effect: ball, num: 30, color: "#ff8800" });
+    expect(options({ type: "thick" }).num).toBe(150);
+    expect(options({ type: "thick", num: 0 }).num).toBe(150);
+    expect(options({ type: "thick", num: 40 }).num).toBe(40);
+    expect(options({ type: "color" }).num).toBeUndefined();
+    const config = { num: 2 };
+    const customOptions = options({ type: "custom", num: 30, color: "#ff8800", config });
+    expect(customOptions.config).toBe(config);
+    expect(customOptions.num).toBeUndefined();
+    expect(customOptions.color).toBeUndefined();
+  });
+
+  it("switches effect on a new type, on a fresh canvas, as particles-bg renders a different component", () => {
+    const created = spyEffects();
+    const { container, rerender } = render(<ParticlesBg type="ball" />);
+    vi.advanceTimersToNextFrame();
+    const first = container.querySelector("canvas");
+    rerender(<ParticlesBg type="LINES" />);
+    vi.advanceTimersToNextFrame();
+    expect(created.map((c) => c.name)).toEqual(["ball", "lines"]);
+    expect(container.querySelectorAll("canvas")).toHaveLength(1);
+    expect(container.querySelector("canvas")).not.toBe(first);
+  });
+
+  it("keeps the running effect when only other props change, or the type names the same effect", () => {
+    const created = spyEffects();
+    const { rerender } = render(<ParticlesBg type="nope" num={5} />);
+    vi.advanceTimersToNextFrame();
+    rerender(<ParticlesBg type="color" num={9} color="#ff0000" />);
+    vi.advanceTimersToNextFrame();
+    rerender(<ParticlesBg type="Color" num={9} />);
+    vi.advanceTimersToNextFrame();
+    expect(created.map((c) => c.name)).toEqual(["color"]);
+  });
+
+  it("never re-rolls type=\"random\" on a re-render", () => {
+    const created = spyEffects();
+    let draws = 0;
+    const random = (): number => {
+      draws++;
+      return 0.5;
+    };
+    const { rerender } = render(<ParticlesBg type="random" random={random} />);
+    vi.advanceTimersToNextFrame();
+    const afterMount = draws;
+    rerender(<ParticlesBg type="random" random={random} num={3} />);
+    vi.advanceTimersToNextFrame();
+    expect(created).toHaveLength(1);
+    expect(draws).toBe(afterMount);
+  });
+
+  it("draws nothing under reduced motion and leaves nothing scheduled after unmount", () => {
+    stubBrowser(true);
+    const created = spyEffects();
+    const { unmount } = render(<ParticlesBg type="ball" />);
+    vi.advanceTimersToNextFrame();
+    expect(created).toHaveLength(0);
+    unmount();
+    stubBrowser(false);
+    const second = render(<ParticlesBg type="ball" />);
+    vi.advanceTimersToNextFrame();
+    second.unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
 });
