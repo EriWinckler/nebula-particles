@@ -254,10 +254,13 @@ Deliberate deviations:
 
 - **Props and options are read once**, at mount. particles-bg re-read `color` every frame in `ball`, `lines` and
   `thick`. With `type="random"`, the effect is drawn once per mount from `random`. particles-bg drew it again on every
-  render.
+  render. A new `type` on a re-render keeps the running effect (particles-bg swapped it), and `config.onMouseDown` is
+  the one from the first render: an inline callback that reads state sees that render's state. Give the component a
+  `key` that changes to start over with new props.
 - **`onMouseDown` receives the native `MouseEvent`** from a `mousedown` listener on the canvas, in `mount` and in
   `<ParticlesBg>`. particles-bg passed React's synthetic event, which carries the same fields (`clientX`, `offsetX`,
-  `button`, ...).
+  `button`, ...). The listener belongs to the running effect, so it is not attached under reduced motion, without a
+  2D context or before the canvas has a size; particles-bg called it in every state.
 - **The canvas background** (`color` of `thick` and `lines`) is set when the effect starts, so it stays unset under
   reduced motion. particles-bg set it at mount.
 - **Image bodies are cached per mount**, not page-wide. A remounted `custom` effect waits for its images to load

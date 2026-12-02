@@ -11,8 +11,9 @@ export interface MountOptions extends NebulaOptions {
   /** The effect to run (`color`, `cobweb`, ...). Default `thick`, the 0.1.x effect. */
   effect?: Effect;
   /**
-   * particles-bg's `num`: particles per burst for color/cobweb (and ball, polygon, fountain), the total for
-   * thick (and lines, square, circle, tadpole). 0 or absent keeps the effect's default. For thick, `count` wins.
+   * particles-bg's `num`: particles per burst for color, ball, polygon and fountain; the total for thick,
+   * lines, circle, cobweb and tadpole; square draws two bursts of `num`, so 2 x `num` rectangles. 0 or absent
+   * keeps the effect's default. For thick, `count` wins. Ignored by custom (see `config.num`).
    */
   num?: number;
   /** particles-bg's `color`; what it colors depends on the effect (thick: canvas background and trail veil). */
