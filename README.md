@@ -91,7 +91,7 @@ import { ParticlesBg } from "nebula-particles/react";
 - One extra prop: `random`, a random source in [0, 1) that the effect and the `"random"` pick use.
 
 What behaves differently from particles-bg is listed under [Differences from particles-bg](#differences-from-particles-bg).
-It comes down to the runtime (pausing, resizing, cleanup), and to props being read once.
+It comes down to the runtime (pausing, resizing, cleanup), and to props other than `type` being read once.
 
 ### Engine only
 
@@ -254,9 +254,10 @@ Deliberate deviations:
 
 - **Props and options are read once**, at mount. particles-bg re-read `color` every frame in `ball`, `lines` and
   `thick`. With `type="random"`, the effect is drawn once per mount from `random`. particles-bg drew it again on every
-  render. A new `type` on a re-render keeps the running effect (particles-bg swapped it), and `config.onMouseDown` is
-  the one from the first render: an inline callback that reads state sees that render's state. Give the component a
-  `key` that changes to start over with new props.
+  render. A new `type` that names another effect starts it on a fresh canvas, as particles-bg did; any other prop
+  change keeps the running effect, and `config.onMouseDown` is the one from when the effect started: an inline
+  callback that reads state sees that render's state. Give the component a `key` that changes to start over with new
+  props.
 - **`onMouseDown` receives the native `MouseEvent`** from a `mousedown` listener on the canvas, in `mount` and in
   `<ParticlesBg>`. particles-bg passed React's synthetic event, which carries the same fields (`clientX`, `offsetX`,
   `button`, ...). The listener belongs to the running effect, so it is not attached under reduced motion, without a

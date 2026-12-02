@@ -62,9 +62,17 @@ function pickRandom(value: number): Effect {
   return color;
 }
 
+const TYPES = ["color", "ball", "lines", "thick", "circle", "cobweb", "polygon", "square", "tadpole", "fountain", "custom", "random"];
+
+/** The case the switch below lands on: `String(type).toLowerCase()`, anything unknown being `"color"`. */
+function typeKey(type: unknown): string {
+  const key = String(type).toLowerCase();
+  return TYPES.includes(key) ? key : "color";
+}
+
 /** `getBgParticles` (index.es.js:1756-1810): the switch on `String(type).toLowerCase()`. */
-function effectFor(type: unknown, random: () => number): Effect {
-  switch (String(type).toLowerCase()) {
+function effectFor(key: string, random: () => number): Effect {
+  switch (key) {
     case "ball":
       return ball;
     case "lines":
@@ -102,15 +110,17 @@ function bgStyle(bg: ParticlesBgProps["bg"]): CSSProperties {
 
 /**
  * A drop-in for particles-bg's `<ParticlesBg type num color bg config />`, on this package's runtime (paused
- * when hidden or off screen, nothing under reduced motion). The effect and its options are read once, at
- * mount; `type="random"` draws one value from `random` then, and a re-render never picks again.
+ * when hidden or off screen, nothing under reduced motion). A `type` naming another effect starts it on a fresh
+ * canvas, as particles-bg renders a different component; the other props are read when an effect starts.
+ * `type="random"` draws one value from `random` then, and a re-render never picks again.
  */
 export function ParticlesBg(props: ParticlesBgProps): JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null);
+  const key = typeKey(props.type);
 
   useEffect(() => {
-    const { type, num, color: tint, config, random = Math.random } = props;
-    const effect = effectFor(type, random);
+    const { num, color: tint, config, random = Math.random } = props;
+    const effect = effectFor(key, random);
     // Custom gets only `config` (index.es.js:1797-1799); Thick's own default is 150 (index.es.js:842).
     const options: MountOptions =
       effect === custom
@@ -118,8 +128,8 @@ export function ParticlesBg(props: ParticlesBgProps): JSX.Element {
         : { effect, num: effect === thick ? num || 150 : num, color: tint, random };
     const handle = mount(ref.current!, options);
     return () => handle.destroy();
-    // Read once at mount, by design (see NebulaParticles).
-  }, []);
+    // Only a change of effect restarts it; other props are read when it starts, by design (see NebulaParticles).
+  }, [key]);
 
-  return <canvas ref={ref} aria-hidden="true" className="particles-bg-canvas-self" style={bgStyle(props.bg)} />;
+  return <canvas key={key} ref={ref} aria-hidden="true" className="particles-bg-canvas-self" style={bgStyle(props.bg)} />;
 }

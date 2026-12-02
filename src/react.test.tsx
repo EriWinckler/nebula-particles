@@ -297,13 +297,43 @@ describe("ParticlesBg", () => {
     expect(customOptions.color).toBeUndefined();
   });
 
-  it("reads its props once: a re-render with another type keeps the running effect", () => {
+  it("switches effect on a new type, on a fresh canvas, as particles-bg renders a different component", () => {
     const created = spyEffects();
-    const { rerender } = render(<ParticlesBg type="ball" />);
+    const { container, rerender } = render(<ParticlesBg type="ball" />);
     vi.advanceTimersToNextFrame();
-    rerender(<ParticlesBg type="lines" />);
+    const first = container.querySelector("canvas");
+    rerender(<ParticlesBg type="LINES" />);
     vi.advanceTimersToNextFrame();
-    expect(created.map((c) => c.name)).toEqual(["ball"]);
+    expect(created.map((c) => c.name)).toEqual(["ball", "lines"]);
+    expect(container.querySelectorAll("canvas")).toHaveLength(1);
+    expect(container.querySelector("canvas")).not.toBe(first);
+  });
+
+  it("keeps the running effect when only other props change, or the type names the same effect", () => {
+    const created = spyEffects();
+    const { rerender } = render(<ParticlesBg type="nope" num={5} />);
+    vi.advanceTimersToNextFrame();
+    rerender(<ParticlesBg type="color" num={9} color="#ff0000" />);
+    vi.advanceTimersToNextFrame();
+    rerender(<ParticlesBg type="Color" num={9} />);
+    vi.advanceTimersToNextFrame();
+    expect(created.map((c) => c.name)).toEqual(["color"]);
+  });
+
+  it("never re-rolls type=\"random\" on a re-render", () => {
+    const created = spyEffects();
+    let draws = 0;
+    const random = (): number => {
+      draws++;
+      return 0.5;
+    };
+    const { rerender } = render(<ParticlesBg type="random" random={random} />);
+    vi.advanceTimersToNextFrame();
+    const afterMount = draws;
+    rerender(<ParticlesBg type="random" random={random} num={3} />);
+    vi.advanceTimersToNextFrame();
+    expect(created).toHaveLength(1);
+    expect(draws).toBe(afterMount);
   });
 
   it("draws nothing under reduced motion and leaves nothing scheduled after unmount", () => {
