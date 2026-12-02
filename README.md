@@ -23,7 +23,8 @@ Coming from particles-bg? Change the import and keep your JSX:
 npm install nebula-particles
 ```
 
-React is an optional peer dependency (`>=18`), needed only for `nebula-particles/react`.
+React is an optional peer dependency (`>=16.14.0`: React 16.14, 17, 18 and 19), needed only for
+`nebula-particles/react`.
 
 ## Usage
 
@@ -315,6 +316,10 @@ same seed gives a different, equally random-looking picture.
 
 Ships ES2022 as ES modules. It needs `<canvas>` 2D and `requestAnimationFrame`. It uses `ResizeObserver`,
 `IntersectionObserver` and `matchMedia` when present (without `ResizeObserver` it listens to window resize).
+
+`nebula-particles/react` works with React 16.14 and later (16.14, 17, 18 and 19), with `ReactDOM.render` or
+`createRoot`, and renders on the server with `react-dom/server` (an empty `<canvas>`; the effect starts in the
+browser). Its typings work with `@types/react` 16.14 and later.
 
 ## Credits
 

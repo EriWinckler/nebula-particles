@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import type { CSSProperties, JSX } from "react";
+// createElement, not JSX: the automatic runtime's `react/jsx-runtime` import does not resolve under Node ESM or
+// webpack 5 against React 16.14/17 (no `exports` map, so the extensionless subpath fails); scripts/check-size.mjs
+// rejects it in the build.
+import { createElement, useEffect, useRef } from "react";
+import type { CSSProperties, ReactElement } from "react";
 import { ball, circle, cobweb, color, custom, fountain, lines, mount, polygon, square, tadpole, thick } from "./index.js";
 import type { CustomConfig, Effect, MountOptions } from "./index.js";
 
@@ -12,7 +15,7 @@ export interface NebulaParticlesProps extends MountOptions {
 }
 
 /** Renders one `<canvas aria-hidden="true">` and runs the effect on it. Options are read once, at mount. */
-export function NebulaParticles(props: NebulaParticlesProps): JSX.Element {
+export function NebulaParticles(props: NebulaParticlesProps): ReactElement {
   const { className, style, ...options } = props;
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -22,7 +25,7 @@ export function NebulaParticles(props: NebulaParticlesProps): JSX.Element {
     // Options are read once at mount, by design: the empty dependency list is intentional.
   }, []);
 
-  return <canvas ref={ref} aria-hidden="true" className={className} style={style} />;
+  return createElement("canvas", { ref, "aria-hidden": "true", className, style });
 }
 
 /** Props of `<ParticlesBg>`, particles-bg 2.5.5's component (index.es.js:1720-1823). */
@@ -114,7 +117,7 @@ function bgStyle(bg: ParticlesBgProps["bg"]): CSSProperties {
  * canvas, as particles-bg renders a different component; the other props are read when an effect starts.
  * `type="random"` draws one value from `random` then, and a re-render never picks again.
  */
-export function ParticlesBg(props: ParticlesBgProps): JSX.Element {
+export function ParticlesBg(props: ParticlesBgProps): ReactElement {
   const ref = useRef<HTMLCanvasElement>(null);
   const key = typeKey(props.type);
 
@@ -131,5 +134,6 @@ export function ParticlesBg(props: ParticlesBgProps): JSX.Element {
     // Only a change of effect restarts it; other props are read when it starts, by design (see NebulaParticles).
   }, [key]);
 
-  return <canvas key={key} ref={ref} aria-hidden="true" className="particles-bg-canvas-self" style={bgStyle(props.bg)} />;
+  const style = bgStyle(props.bg);
+  return createElement("canvas", { key, ref, "aria-hidden": "true", className: "particles-bg-canvas-self", style });
 }

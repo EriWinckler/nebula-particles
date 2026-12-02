@@ -2,8 +2,8 @@
 //
 // Fails when:
 // - dist/ holds anything but index.js, index.d.ts, react.js and react.d.ts;
-// - dist/react.js imports anything but react, react/jsx-runtime and ./index.js (a deeper import makes tsdown
-//   emit a shared chunk, a fifth file);
+// - dist/react.js imports anything but react and ./index.js (a deeper import makes tsdown emit a shared chunk, a
+//   fifth file; `react/jsx-runtime` does not resolve under Node ESM or webpack 5 with React 16.14/17);
 // - `import { mount } from "nebula-particles"` (the thick-only path) bundles, minified, to more than 4,000 B gzipped;
 // - `import { NebulaParticles } from "nebula-particles/react"` bundles to more than 4,500 B gzipped, or pulls in
 //   effect code (any effect's palette string), i.e. tree shaking of the effects stopped working.
@@ -18,7 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
 
 const DIST_FILES = ["index.d.ts", "index.js", "react.d.ts", "react.js"];
-const REACT_IMPORTS = new Set(["react", "react/jsx-runtime", "./index.js"]);
+const REACT_IMPORTS = new Set(["react", "./index.js"]);
 const MOUNT_LIMIT = 4000;
 const REACT_LIMIT = 4500;
 // Strings only the other effects hold (color/fountain/custom, ball, circle, square, polygon palettes; tadpole's and

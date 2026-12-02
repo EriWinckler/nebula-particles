@@ -21,7 +21,7 @@
     "./package.json": "./package.json"
   },
   "peerDependencies": {
-    "react": ">=18"
+    "react": ">=16.14.0"
   },
   "peerDependenciesMeta": {
     "react": {

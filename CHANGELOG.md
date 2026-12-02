@@ -24,6 +24,10 @@ unchanged: `mount(canvas)` and `<NebulaParticles />` without new options draw ex
   every emitter).
 - New types: `Effect`, `EffectEnv`, `EffectName`, `EffectRun`, `CustomConfig`, `CustomParticle`, `CustomRange`,
   `CustomPair`, `CustomColor` and `ParticlesBgProps`.
+- `nebula-particles/react` supports React 16.14 and 17 again, as particles-bg did: the peer range is now
+  `>=16.14.0` (was `>=18`), so npm no longer refuses the install next to React 16 or 17. The components call
+  `createElement` instead of importing `react/jsx-runtime`, which Node and webpack 5 cannot resolve from an ES module
+  against React 16/17, and return `ReactElement` (older `@types/react` 16/17 have no `JSX` export).
 - The demo page has an effect picker, and the selection is kept in the URL hash (`#ball`).
 - Changed: an error thrown inside a frame no longer stops the loop at once. One failing frame is rethrown and the
   loop goes on (as in particles-bg); a second failing frame in a row stops it for good. 0.1.x stopped at the first.
