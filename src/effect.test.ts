@@ -2,6 +2,7 @@
 // The effect plumbing of mount (lifecycle of an Effect) and the thick effect's num/color options.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Effect, EffectEnv, EffectRun } from "./effect";
+import { ball } from "./effects/ball";
 import { fountain } from "./effects/fountain";
 import { lines } from "./effects/lines";
 import { square } from "./effects/square";
@@ -291,6 +292,27 @@ describe("fountain effect", () => {
       for (let k = 0; k < 3; k++) vi.advanceTimersToNextFrame();
       expect(canvas.style.backgroundColor).toBe("");
       handle.destroy();
+    } finally {
+      recording.restore();
+    }
+  });
+});
+
+describe("ball effect", () => {
+  it("color tints only the veil, never the canvas background (index.es.js:342-347, 404-410); destroy stops drawing", () => {
+    box = { width: 100, height: 100 };
+    const recording = installRecorder();
+    try {
+      const canvas = document.createElement("canvas");
+      const handle = mount(canvas, { effect: ball, random: mulberry32(1), color: "#ff8800" });
+      for (let k = 0; k < 3; k++) vi.advanceTimersToNextFrame();
+      expect(canvas.style.backgroundColor).toBe("");
+      const recorder = recording.recorderFor(canvas);
+      const drawn = recorder.streamHash();
+      handle.destroy();
+      expect(vi.getTimerCount()).toBe(0);
+      for (let k = 0; k < 3; k++) vi.advanceTimersToNextFrame();
+      expect(recorder.streamHash()).toBe(drawn);
     } finally {
       recording.restore();
     }

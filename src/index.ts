@@ -11,3 +11,4 @@ export { lines } from "./effects/lines";
 export { square } from "./effects/square";
 export { tadpole } from "./effects/tadpole";
 export { fountain } from "./effects/fountain";
+export { ball } from "./effects/ball";
