@@ -1,19 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createState, draw, drawnRadius, particleCount, resize, step } from "./engine";
 import type { NebulaOptions } from "./engine";
+import { mulberry32 } from "./test-utils";
 
 const DT = 0.0167;
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** No forces, no damping, no drift: a particle just moves in a straight line. */
 const INERT: NebulaOptions = {
