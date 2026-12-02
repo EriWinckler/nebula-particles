@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Effect, EffectEnv, EffectRun } from "./effect";
 import { ball } from "./effects/ball";
+import { custom } from "./effects/custom";
 import { fountain } from "./effects/fountain";
 import { lines } from "./effects/lines";
 import { polygon } from "./effects/polygon";
@@ -334,6 +335,46 @@ describe("polygon effect", () => {
       handle.destroy();
       expect(vi.getTimerCount()).toBe(0);
       for (let k = 0; k < 3; k++) vi.advanceTimersToNextFrame();
+      expect(recorder.streamHash()).toBe(drawn);
+    } finally {
+      recording.restore();
+    }
+  });
+});
+
+describe("custom effect", () => {
+  it("follow mode and onMouseDown listen only while mounted; destroy removes both listeners and stops drawing", () => {
+    box = { width: 100, height: 100 };
+    const recording = installRecorder();
+    const added: string[] = [];
+    const removed: string[] = [];
+    const addSpy = vi.spyOn(window, "addEventListener");
+    const removeSpy = vi.spyOn(window, "removeEventListener");
+    try {
+      const canvas = document.createElement("canvas");
+      const downs: number[] = [];
+      const handle = mount(canvas, {
+        effect: custom,
+        random: mulberry32(1),
+        config: { emitter: "follow", onMouseDown: (event) => downs.push(event.clientX) },
+      });
+      for (let k = 0; k < 2; k++) vi.advanceTimersToNextFrame();
+      window.dispatchEvent(new MouseEvent("mousemove", { clientX: 50, clientY: 50 }));
+      canvas.dispatchEvent(new MouseEvent("mousedown", { clientX: 7 }));
+      vi.advanceTimersToNextFrame();
+      expect(downs).toEqual([7]);
+      for (const [type] of addSpy.mock.calls) added.push(String(type));
+      handle.destroy();
+      for (const [type] of removeSpy.mock.calls) removed.push(String(type));
+      expect(added).toContain("mousemove");
+      expect(removed).toContain("mousemove");
+      expect(vi.getTimerCount()).toBe(0);
+      const recorder = recording.recorderFor(canvas);
+      const drawn = recorder.streamHash();
+      window.dispatchEvent(new MouseEvent("mousemove", { clientX: 20, clientY: 20 }));
+      canvas.dispatchEvent(new MouseEvent("mousedown", { clientX: 9 }));
+      for (let k = 0; k < 3; k++) vi.advanceTimersToNextFrame();
+      expect(downs).toEqual([7]);
       expect(recorder.streamHash()).toBe(drawn);
     } finally {
       recording.restore();

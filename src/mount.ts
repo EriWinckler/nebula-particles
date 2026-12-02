@@ -1,6 +1,7 @@
 import type { Effect, EffectEnv, EffectRun } from "./effect";
 import type { NebulaOptions } from "./engine";
 import { thick } from "./effects/thick";
+import type { CustomConfig } from "./effects/custom";
 
 export interface MountOptions extends NebulaOptions {
   /** Do not animate when the user prefers reduced motion. Default true. */
@@ -16,6 +17,8 @@ export interface MountOptions extends NebulaOptions {
   num?: number;
   /** particles-bg's `color`; what it colors depends on the effect (thick: canvas background and trail veil). */
   color?: string | string[];
+  /** particles-bg's `config`, read only by the `custom` effect. */
+  config?: CustomConfig;
 }
 
 export interface NebulaHandle {

@@ -22,6 +22,11 @@ export interface ParityRunOptions {
   /** Resize between frame `resizeAt - 1` and frame `resizeAt` (1-based, >= 2). */
   resizeAt?: number;
   resizeTo?: { width: number; height: number };
+  /**
+   * Called once before each frame k >= 2 (after a resize due at k), with the run's canvas, to dispatch input
+   * events between frames. Neither side has its listeners before frame 1.
+   */
+  beforeFrame?: (frame: number, canvas: HTMLCanvasElement) => void;
 }
 
 interface OriginalRecording {
@@ -71,15 +76,22 @@ function recordOriginal(
       // whose start() ticks synchronously: exactly one update has run.
       vi.advanceTimersByTime(100);
       if (rec.frame !== 1) throw new Error(`runOriginal: expected 1 update after init, got ${rec.frame}`);
+      const canvas = container.querySelector("canvas");
+      if (!canvas) throw new Error("runOriginal: no canvas rendered");
 
       let ticks = 0;
       let resized = false;
+      let hooked = 1;
       while (rec.frame < frames) {
         if (!resized && resizeAt !== undefined && resizeTo && rec.frame === resizeAt - 1) {
           resized = true;
           width = resizeTo.width;
           height = resizeTo.height;
           window.dispatchEvent(new Event("resize"));
+        }
+        if (options.beforeFrame && rec.frame + 1 > hooked) {
+          hooked = rec.frame + 1;
+          options.beforeFrame(hooked, canvas);
         }
         vi.advanceTimersToNextFrame();
         if (++ticks > 2 * frames + 10) {
@@ -88,8 +100,6 @@ function recordOriginal(
       }
       if (rec.frame !== frames) throw new Error(`runOriginal: recorded ${rec.frame} updates, wanted ${frames}`);
 
-      const canvas = container.querySelector("canvas");
-      if (!canvas) throw new Error("runOriginal: no canvas rendered");
       const main = rec.recorderFor(canvas);
       return { hashes: main.frameHashes.slice(), literal: main.literal };
     } finally {

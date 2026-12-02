@@ -78,11 +78,16 @@ function recordPort(
     try {
       let ticks = 0;
       let resized = false;
+      let hooked = 1;
       while (rec.frame < frames) {
         if (!resized && resizeAt !== undefined && resizeTo && rec.frame === resizeAt - 1) {
           resized = true;
           box = { ...resizeTo };
           for (const cb of resizeCallbacks) cb([], {} as ResizeObserver);
+        }
+        if (run.beforeFrame && rec.frame + 1 > hooked) {
+          hooked = rec.frame + 1;
+          run.beforeFrame(hooked, canvas);
         }
         vi.advanceTimersToNextFrame();
         if (++ticks > frames + 10) throw new Error(`runPort: ${rec.frame} of ${frames} frames after ${ticks} ticks`);

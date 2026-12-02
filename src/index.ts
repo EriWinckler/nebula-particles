@@ -13,3 +13,5 @@ export { tadpole } from "./effects/tadpole";
 export { fountain } from "./effects/fountain";
 export { ball } from "./effects/ball";
 export { polygon } from "./effects/polygon";
+export { custom } from "./effects/custom";
+export type { CustomColor, CustomConfig, CustomPair, CustomParticle, CustomRange } from "./effects/custom";
