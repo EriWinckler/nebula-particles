@@ -1,0 +1,206 @@
+// @vitest-environment jsdom
+// The effect plumbing of mount (lifecycle of an Effect) and the thick effect's num/color options.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Effect, EffectEnv, EffectRun } from "./effect";
+import { thick } from "./effects/thick";
+import { mount } from "./mount";
+import type { MountOptions } from "./mount";
+import { originalFrameLog } from "./parity/original";
+import { portFrameLog, runPort } from "./parity/port";
+import { EMPTY_FRAME, installRecorder, mulberry32 } from "./test-utils";
+
+let box = { width: 0, height: 0 };
+const resizeCallbacks: ResizeObserverCallback[] = [];
+let reducedMotion = false;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+  // jsdom has no 2D context; any object will do for the lifecycle tests (the stream tests record their own).
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as CanvasRenderingContext2D);
+  box = { width: 0, height: 0 };
+  reducedMotion = false;
+  resizeCallbacks.length = 0;
+  Object.defineProperty(HTMLCanvasElement.prototype, "clientWidth", { configurable: true, get: () => box.width });
+  Object.defineProperty(HTMLCanvasElement.prototype, "clientHeight", { configurable: true, get: () => box.height });
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: reducedMotion && query.includes("reduce"), media: query }));
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(cb: ResizeObserverCallback) {
+        resizeCallbacks.push(cb);
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  Reflect.deleteProperty(HTMLCanvasElement.prototype, "clientWidth");
+  Reflect.deleteProperty(HTMLCanvasElement.prototype, "clientHeight");
+});
+
+interface Probe {
+  effect: Effect;
+  events: string[];
+  envs: EffectEnv[];
+}
+
+/** A fake effect that logs its lifecycle and listens to window `mousemove` and canvas `mousedown`. */
+function probe(): Probe {
+  const events: string[] = [];
+  const envs: EffectEnv[] = [];
+  const effect: Effect = {
+    name: "color",
+    create(env: EffectEnv): EffectRun {
+      envs.push(env);
+      events.push(`create ${env.width}x${env.height} canvas ${env.canvas.width}x${env.canvas.height}`);
+      env.listen(window, "mousemove", () => events.push("mousemove"));
+      env.listen(env.canvas, "mousedown", () => events.push("mousedown"));
+      return {
+        frame: () => events.push("frame"),
+        resize: (w, h) => events.push(`resize ${w}x${h} canvas ${env.canvas.width}x${env.canvas.height}`),
+        destroy: () => events.push("destroy"),
+      };
+    },
+  };
+  return { effect, events, envs };
+}
+
+describe("mount with an effect", () => {
+  it("creates the effect once the box is non-zero, then runs one frame per animation frame", () => {
+    const { effect, events, envs } = probe();
+    const canvas = document.createElement("canvas");
+    const random = mulberry32(1);
+    const handle = mount(canvas, { effect, num: 3, random });
+    vi.advanceTimersToNextFrame();
+    vi.advanceTimersToNextFrame();
+    expect(events).toEqual([]);
+    box = { width: 300, height: 200 };
+    vi.advanceTimersToNextFrame();
+    vi.advanceTimersToNextFrame();
+    expect(events).toEqual(["create 300x200 canvas 300x200", "frame", "frame"]);
+    expect(envs[0]!.random).toBe(random);
+    expect(envs[0]!.options.num).toBe(3);
+    handle.destroy();
+  });
+
+  it("calls resize after assigning the new canvas size, only on a real size change", () => {
+    const { effect, events } = probe();
+    box = { width: 300, height: 200 };
+    const handle = mount(document.createElement("canvas"), { effect });
+    vi.advanceTimersToNextFrame();
+    for (const cb of resizeCallbacks) cb([], {} as ResizeObserver);
+    box = { width: 400, height: 250 };
+    for (const cb of resizeCallbacks) cb([], {} as ResizeObserver);
+    expect(events).toEqual(["create 300x200 canvas 300x200", "frame", "resize 400x250 canvas 400x250"]);
+    handle.destroy();
+  });
+
+  it("removes the listen() listeners, destroys the run and leaves no frame on destroy", () => {
+    const { effect, events } = probe();
+    box = { width: 300, height: 200 };
+    const canvas = document.createElement("canvas");
+    const handle = mount(canvas, { effect });
+    vi.advanceTimersToNextFrame();
+    window.dispatchEvent(new MouseEvent("mousemove"));
+    canvas.dispatchEvent(new MouseEvent("mousedown"));
+    handle.destroy();
+    window.dispatchEvent(new MouseEvent("mousemove"));
+    canvas.dispatchEvent(new MouseEvent("mousedown"));
+    expect(events).toEqual(["create 300x200 canvas 300x200", "frame", "mousemove", "mousedown", "destroy"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("never creates the effect under reduced motion or without a 2D context", () => {
+    box = { width: 300, height: 200 };
+    reducedMotion = true;
+    const first = probe();
+    mount(document.createElement("canvas"), { effect: first.effect }).destroy();
+    reducedMotion = false;
+    const second = probe();
+    const canvas = document.createElement("canvas");
+    canvas.getContext = (() => null) as typeof canvas.getContext;
+    mount(canvas, { effect: second.effect });
+    vi.advanceTimersToNextFrame();
+    expect(first.events).toEqual([]);
+    expect(second.events).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+/** The whole stream of `mount(canvas, options)` for 120 frames at 800x600. */
+function stream(options: MountOptions): string {
+  box = { width: 800, height: 600 };
+  const recording = installRecorder();
+  try {
+    const canvas = document.createElement("canvas");
+    const handle = mount(canvas, { random: mulberry32(5), ...options });
+    for (let k = 0; k < 120; k++) vi.advanceTimersToNextFrame();
+    handle.destroy();
+    return recording.recorderFor(canvas).streamHash();
+  } finally {
+    recording.restore();
+  }
+}
+
+const RUN = { seed: 1, frames: 3, width: 800, height: 600 };
+
+describe("thick effect", () => {
+  it("is the default: { effect: thick } and { num: 0 } give the default stream", () => {
+    const base = stream({});
+    expect(stream({ effect: thick })).toBe(base);
+    expect(stream({ num: 0 })).toBe(base);
+    expect(stream({ num: 7 })).not.toBe(base);
+  });
+
+  it("num sets the particle count; count wins over num", () => {
+    const arcs = (options: MountOptions): number =>
+      portFrameLog(thick, options, RUN, 2).filter((e) => e.startsWith("arc(")).length;
+    expect(arcs({ num: 7 })).toBe(7);
+    expect(arcs({ num: 7, count: 12 })).toBe(12);
+    expect(arcs({})).toBe(63);
+  });
+
+  it("color tints the veil exactly like particles-bg (6-digit hex only)", () => {
+    for (const color of ["#ff8800", "#333", "red"]) {
+      const port = portFrameLog(thick, { color }, RUN, 2).slice(0, 2);
+      const original = originalFrameLog({ type: "thick", color }, RUN, 2).slice(0, 2);
+      expect(port).toEqual(original);
+    }
+    expect(portFrameLog(thick, { color: "#ff8800" }, RUN, 1)[0]).toBe('fillStyle="rgba(255,136,0, 0.02)"');
+    expect(portFrameLog(thick, { color: "#333" }, RUN, 1)[0]).toBe('fillStyle="rgba(undefined,undefined,undefined, 0.02)"');
+  });
+
+  it("color sets the canvas background (onCanvasDidMount)", () => {
+    box = { width: 100, height: 100 };
+    const recording = installRecorder();
+    try {
+      const canvas = document.createElement("canvas");
+      const handle = mount(canvas, { color: "#ff8800" });
+      vi.advanceTimersToNextFrame();
+      expect(canvas.style.backgroundColor).toBe("rgb(255, 136, 0)");
+      handle.destroy();
+    } finally {
+      recording.restore();
+    }
+  });
+
+  it("runPort records one non-empty hash per frame, across a resize", () => {
+    const hashes = runPort(thick, {}, { seed: 2, frames: 40, width: 390, height: 844, resizeAt: 20, resizeTo: { width: 640, height: 480 } });
+    expect(hashes).toHaveLength(40);
+    expect(hashes).not.toContain(EMPTY_FRAME);
+  });
+});

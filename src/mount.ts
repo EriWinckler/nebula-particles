@@ -1,11 +1,21 @@
-import { createState, draw, resize, step } from "./engine";
-import type { NebulaOptions, NebulaState } from "./engine";
+import type { Effect, EffectEnv, EffectRun } from "./effect";
+import type { NebulaOptions } from "./engine";
+import { thick } from "./effects/thick";
 
 export interface MountOptions extends NebulaOptions {
   /** Do not animate when the user prefers reduced motion. Default true. */
   respectReducedMotion?: boolean;
   /** Random source in [0, 1). Default `Math.random`; pass a seeded one for reproducible runs. */
   random?: () => number;
+  /** The effect to run (`color`, `cobweb`, ...). Default `thick`, the 0.1.x effect. */
+  effect?: Effect;
+  /**
+   * particles-bg's `num`: particles per burst for color/cobweb (and ball, polygon, fountain), the total for
+   * thick (and lines, square, circle, tadpole). 0 or absent keeps the effect's default. For thick, `count` wins.
+   */
+  num?: number;
+  /** particles-bg's `color`; what it colors depends on the effect (thick: canvas background and trail veil). */
+  color?: string | string[];
 }
 
 export interface NebulaHandle {
@@ -23,7 +33,7 @@ const INERT: NebulaHandle = { destroy() {}, pause() {}, resume() {} };
  * document is hidden or the canvas is off screen.
  */
 export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): NebulaHandle {
-  const { respectReducedMotion = true, random = Math.random, ...nebula } = options;
+  const { respectReducedMotion = true, random = Math.random, effect = thick } = options;
 
   if (
     respectReducedMotion &&
@@ -42,38 +52,46 @@ export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): Ne
   }
   if (!ctx) return INERT;
 
-  let state: NebulaState | null = null;
+  let run: EffectRun | null = null;
+  let width = 0;
+  let height = 0;
   let frameId = 0;
   let destroyed = false;
   let paused = false;
   let documentVisible = typeof document === "undefined" || !document.hidden;
   let onScreen = true;
 
+  const listeners: Array<[EventTarget, string, EventListener]> = [];
+  const env: EffectEnv = {
+    canvas,
+    ctx,
+    width: 0,
+    height: 0,
+    random,
+    options,
+    listen(target, type, listener): void {
+      target.addEventListener(type, listener as EventListener);
+      listeners.push([target, type, listener as EventListener]);
+    },
+  };
+
   /** Sizes the canvas to its CSS box; returns false while that box is empty. */
   function measure(): boolean {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    if (width === 0 || height === 0) return false;
-    if (state) {
-      if (width === state.width && height === state.height) return true;
-      // Setting the size clears the bitmap, as the original does.
-      canvas.width = width;
-      canvas.height = height;
-      resize(state, width, height);
-    } else {
-      canvas.width = width;
-      canvas.height = height;
-      state = createState(width, height, nebula, random);
-    }
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (w === 0 || h === 0) return false;
+    if (run && w === width && h === height) return true;
+    // Setting the size clears the bitmap, as the original does.
+    canvas.width = width = w;
+    canvas.height = height = h;
+    if (run) run.resize(w, h);
+    else run = effect.create({ ...env, width: w, height: h });
     return true;
   }
 
   function frame(): void {
     frameId = 0;
-    if (state || measure()) {
-      step(state!, random);
-      draw(ctx!, state!);
-    }
+    if (run || measure()) run!.frame();
     schedule();
   }
 
@@ -91,7 +109,7 @@ export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): Ne
     schedule();
   };
   const onResize = (): void => {
-    if (state) measure();
+    if (run) measure();
   };
 
   let resizeObserver: ResizeObserver | undefined;
@@ -126,6 +144,10 @@ export function mount(canvas: HTMLCanvasElement, options: MountOptions = {}): Ne
       intersectionObserver?.disconnect();
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
+      for (const [target, type, listener] of listeners) target.removeEventListener(type, listener);
+      listeners.length = 0;
+      run?.destroy();
+      run = null;
     },
     pause(): void {
       paused = true;

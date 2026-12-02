@@ -260,8 +260,16 @@ export function drawnRadius(state: NebulaState, particle: NebulaParticle): numbe
 
 /** Trail veil first, then the particles last to first, as Proton updates them. Never passes a canvas color. */
 export function draw(ctx: CanvasRenderingContext2D, state: NebulaState): void {
+  drawWithVeil(ctx, state, `rgba(0, 0, 0, ${state.config.trailAlpha})`);
+}
+
+/**
+ * `draw` with the veil's fill given (the thick effect's `color` option tints it, index.es.js:881).
+ * Internal: the package entry does not re-export it.
+ */
+export function drawWithVeil(ctx: CanvasRenderingContext2D, state: NebulaState, veil: string): void {
   const c = state.config;
-  ctx.fillStyle = `rgba(0, 0, 0, ${c.trailAlpha})`;
+  ctx.fillStyle = veil;
   ctx.fillRect(0, 0, state.width, state.height);
 
   const { particles } = state;
