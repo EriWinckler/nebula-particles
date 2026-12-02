@@ -35,9 +35,9 @@ import { CanvasRenderer } from "./renderer";
 import { BaseRenderer, System } from "./system";
 import { CircleZone, LineZone, RectZone } from "./zones";
 
-// The proton-engine typings (2019) are narrower than its runtime (e.g. Span arrays, CustomRenderer with no
-// element), so the oracle is driven through an untyped handle; the port side stays fully typed.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// proton-engine 4.2.1's bundled typings disagree with its runtime (optional arguments typed as required,
+// Span arrays, CustomRenderer with no element): typed, this file has 138 errors (tasks ledger B-08). The
+// oracle is therefore driven through an untyped handle; the port side stays fully typed.
 const P: any = Proton;
 
 /** Counts draws: the port and the oracle must consume exactly the same number. */
