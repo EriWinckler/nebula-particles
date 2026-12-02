@@ -195,7 +195,7 @@ export class Emitter implements Integrable {
     }
   }
 
-  /** `emitting` (proton.js:4203-4225). After a `"once"` burst `totalTime` is `"none"`, which never compares true. */
+  /** `emitting` (proton.js:4203-4225). After a `"once"` burst `totalTime` is `"none"`, which never emits again (`emitTime < "none"` is false in Proton). */
   emitting(time: number): void {
     if (this.totalTime === "once") {
       const length = this.rate.getValue(99999, this.random);
@@ -204,7 +204,7 @@ export class Emitter implements Integrable {
       this.totalTime = "none";
     } else {
       this.emitTime += time;
-      if (this.emitTime < (this.totalTime as number)) {
+      if (typeof this.totalTime === "number" && this.emitTime < this.totalTime) {
         const length = this.rate.getValue(time, this.random);
         if (length > 0) this.emitSpeed = length;
         for (let i = 0; i < length; i++) this.createParticle();
