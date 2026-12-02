@@ -44,3 +44,34 @@ export function expectParity(
   expect(port).toHaveLength(run.frames);
   expect(port.filter((h) => h !== EMPTY_FRAME).length).toBeGreaterThan(run.frames / 2);
 }
+
+/** One parity case: the particles-bg props (besides `type`) and the run arguments. */
+export interface ParityCase {
+  name: string;
+  props: { num?: number; color?: string | string[] };
+  run: ParityRunOptions;
+}
+
+const FRAMES = 600;
+
+/**
+ * The plan's M3 case list (not a cross product): default, `num: 7`, `color: "#ff8800"`, `color: "#333"` at
+ * 800x600 seed 1; default at 390x844 seeds 2 and 3; default resized to 1000x700 at frame 300.
+ */
+export function standardCases(extra: readonly ParityCase[] = []): ParityCase[] {
+  const box = { seed: 1, frames: FRAMES, width: 800, height: 600 };
+  return [
+    { name: "default, 800x600, seed 1", props: {}, run: box },
+    { name: "num 7", props: { num: 7 }, run: box },
+    { name: 'color "#ff8800"', props: { color: "#ff8800" }, run: box },
+    { name: 'color "#333"', props: { color: "#333" }, run: box },
+    { name: "default, 390x844, seed 2", props: {}, run: { seed: 2, frames: FRAMES, width: 390, height: 844 } },
+    { name: "default, 390x844, seed 3", props: {}, run: { seed: 3, frames: FRAMES, width: 390, height: 844 } },
+    {
+      name: "default, resized to 1000x700 at frame 300",
+      props: {},
+      run: { ...box, resizeAt: 300, resizeTo: { width: 1000, height: 700 } },
+    },
+    ...extra,
+  ];
+}
