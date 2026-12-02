@@ -1,6 +1,6 @@
 {
   "name": "nebula-particles",
-  "version": "0.1.1",
+  "version": "1.0.0",
   "description": "Canvas particle effects, the successor of particles-bg: 11 effects (framework-free core + React component)",
   "type": "module",
   "sideEffects": false,
